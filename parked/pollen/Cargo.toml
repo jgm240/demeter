@@ -1,0 +1,12 @@
+[package]
+name = "pollen"
+version = "0.1.0"
+edition = "2021"
+description = "Pollen: cultivarOS's single-file, sandboxed app language (.pollen)"
+
+[dependencies]
+seed = { path = "../seed" }
+
+[[bin]]
+name = "pollen"
+path = "src/main.rs"

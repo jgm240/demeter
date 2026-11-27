@@ -1,0 +1,5 @@
+# Only affects the Linux guest build (see docs/VM.md). Paths are relative to this folder's parent.
+# zig supplies the musl libc and C runtime, so rustc must not add its own copies.
+[target.aarch64-unknown-linux-musl]
+linker = "../tools/vm/zig-cc.sh"
+rustflags = ["-C", "link-self-contained=no"]

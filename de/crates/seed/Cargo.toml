@@ -1,0 +1,5 @@
+[package]
+name = "seed"
+version = "0.1.0"
+edition = "2021"
+description = "cultivarOS UI toolkit: software canvas, bitmap font, events, PNG, plist"

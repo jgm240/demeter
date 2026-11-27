@@ -1,0 +1,5 @@
+build/
+*.dmg
+*.ipsw
+.DS_Store
+target/

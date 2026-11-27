@@ -1,0 +1,12 @@
+# Darwin source repositories (https://github.com/apple-oss-distributions/<name>)
+# Resolved at fetch time to the newest published tag; none are pinned yet.
+# Note: the XNU version shipped in the latest macOS may not be published yet.
+xnu
+dyld
+libdispatch
+launchd
+Libc
+libpthread
+Libsystem
+bootstrap_cmds
+system_cmds

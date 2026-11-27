@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs once at first login (via org.cultivaros.firstboot.plist). Reads options the installer
+# wrote to /var/cultivaros/firstboot.conf and acts on them, then marks itself done.
+set -eu
+CONF=/var/cultivaros/firstboot.conf
+DONE="$HOME/.cultivaros-firstboot-done"
+[ -f "$DONE" ] && exit 0
+[ -f "$CONF" ] || exit 0
+# shellcheck disable=SC1090
+. "$CONF"
+
+if [ "${homebrew:-0}" = "1" ]; then
+  /usr/share/cultivaros/install-homebrew.sh || echo "Homebrew install failed; retry: /usr/share/cultivaros/install-homebrew.sh" >&2
+fi
+touch "$DONE"

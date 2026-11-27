@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["crates/seed", "crates/apps", "crates/cultivar", "crates/host"]
+
+[profile.release]
+opt-level = 3
