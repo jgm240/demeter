@@ -1,8 +1,8 @@
-//! The cultivarOS logo set, drawn in code (no fonts, no image files): the mark, a geometric
-//! "cultivarOS" wordmark, horizontal and stacked lockups, favicons, the boot logo and a social card.
+//! The Demeter logo set, drawn in code (no fonts, no image files): the mark, a geometric
+//! "Demeter" wordmark, horizontal and stacked lockups, favicons, the boot logo and a social card.
 //!
 //! The mark is a lowercase **c** drawn as a thick ring, with a leaf growing out of its opening:
-//! the "c" of cultivar, and a seedling. Everything is authored in grid units and rendered
+//! the "c" of demeter, and a seedling. Everything is authored in grid units and rendered
 //! supersampled so edges are smooth at any size.
 use crate::canvas::{Canvas, Color, Rect};
 
@@ -67,28 +67,28 @@ fn stroke_arc(c: &mut Canvas, cx: f32, cy: f32, r: f32, a0: f32, a1: f32, t: f32
     }
 }
 
-fn stroke_line(c: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, t: f32, col: C) {
+fn stroke_line(c: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, t: f32, col_at: &dyn Fn(f32) -> C) {
     let len = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
     let n = (len / (t / 8.0).max(1.0)).ceil().max(1.0) as usize;
     for i in 0..=n {
         let f = i as f32 / n as f32;
-        disc(c, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, t / 2.0, col);
+        let y = y0 + (y1 - y0) * f;
+        disc(c, x0 + (x1 - x0) * f, y, t / 2.0, col_at(y));
     }
 }
 
 // ---- the mark ----------------------------------------------------------------------------
 
-const RING_C: (f32, f32) = (50.0, 50.0);
-const RING_R: f32 = 33.0;
-const RING_T: f32 = 17.0;
-/// The ring runs clockwise from lower right round to upper right, leaving the opening on the right.
-const RING_A0: f32 = 118.0;
-const RING_A1: f32 = 392.0;
+/// The D: a stem at x = D_X, a flat top and bottom of length D_FLAT, and a half circle of radius D_R.
+const D_X: f32 = 26.5;
+const D_FLAT: f32 = 14.0;
+const D_R: f32 = 33.0;
+const D_T: f32 = 17.0;
 /// The leaf: base point, direction (clockwise degrees from 12 o'clock), length, half-width.
-const LEAF_B: (f32, f32) = (44.0, 57.0);
-const LEAF_DIR: f32 = 60.0;
-const LEAF_LEN: f32 = 52.0;
-const LEAF_W: f32 = 9.0;
+const LEAF_B: (f32, f32) = (38.0, 67.0);
+const LEAF_DIR: f32 = 55.0;
+const LEAF_LEN: f32 = 31.0;
+const LEAF_W: f32 = 7.0;
 
 fn ring_colour(s: Scheme, t: f32) -> C {
     // t: 0 at the bottom of the ring, 1 at the top
@@ -108,11 +108,15 @@ fn leaf_colour(s: Scheme, t: f32) -> C {
 }
 
 fn draw_mark(c: &mut Canvas, p: Pl, s: Scheme) {
-    let (cx, cy) = (p.x(RING_C.0), p.y(RING_C.1));
-    let (top, bottom) = (p.y(RING_C.1 - RING_R - RING_T / 2.0), p.y(RING_C.1 + RING_R + RING_T / 2.0));
-    stroke_arc(c, cx, cy, RING_R * p.k, RING_A0, RING_A1, RING_T * p.k, &|y| {
-        ring_colour(s, ((bottom - y) / (bottom - top)).clamp(0.0, 1.0))
-    });
+    let (top, bottom) = (p.y(50.0 - D_R - D_T / 2.0), p.y(50.0 + D_R + D_T / 2.0));
+    let col = |y: f32| ring_colour(s, ((bottom - y) / (bottom - top)).clamp(0.0, 1.0));
+    let t = D_T * p.k;
+    let (x0, x1) = (p.x(D_X), p.x(D_X + D_FLAT));
+    let (yt, yb) = (p.y(50.0 - D_R), p.y(50.0 + D_R));
+    stroke_line(c, x0, yt, x0, yb, t, &col); // stem
+    stroke_line(c, x0, yt, x1, yt, t, &col); // top
+    stroke_line(c, x0, yb, x1, yb, t, &col); // bottom
+    stroke_arc(c, x1, p.y(50.0), D_R * p.k, 0.0, 180.0, t, &col); // bowl
     // the leaf: a pointed lens whose width follows 4t(1-t)
     let (bx, by) = (p.x(LEAF_B.0), p.y(LEAF_B.1));
     let (ux, uy) = polar(0.0, 0.0, 1.0, LEAF_DIR);
@@ -168,19 +172,17 @@ pub fn draw_mark_on_grid(c: &mut Canvas, k: f32, scale: f32) {
 
 /// The mark as an SVG file (vector master; matches the raster drawing).
 pub fn mark_svg() -> String {
-    let (cx, cy) = RING_C;
-    let (x0, y0) = polar(cx, cy, RING_R, RING_A0);
-    let (x1, y1) = polar(cx, cy, RING_R, RING_A1);
     let (ux, uy) = polar(0.0, 0.0, 1.0, LEAF_DIR);
     let (bx, by) = LEAF_B;
     let (tx, ty) = (bx + ux * LEAF_LEN, by + uy * LEAF_LEN);
     let (mx, my) = ((bx + tx) / 2.0, (by + ty) / 2.0);
     let (nx, ny) = (-uy * 2.0 * LEAF_W, ux * 2.0 * LEAF_W);
     let hex = |c: C| format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b);
-    let (top, bottom) = (cy - RING_R - RING_T / 2.0, cy + RING_R + RING_T / 2.0);
+    let (top, bottom) = (50.0 - D_R - D_T / 2.0, 50.0 + D_R + D_T / 2.0);
+    let (yt, yb, xr) = (50.0 - D_R, 50.0 + D_R, D_X + D_FLAT);
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" width=\"512\" height=\"512\">\n\
-         <title>cultivarOS</title>\n\
+         <title>Demeter</title>\n\
          <defs>\n\
          <linearGradient id=\"ring\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{bottom:.1}\" x2=\"0\" y2=\"{top:.1}\">\n\
          <stop offset=\"0\" stop-color=\"{d}\"/><stop offset=\"0.5\" stop-color=\"{m}\"/><stop offset=\"1\" stop-color=\"{l}\"/>\n\
@@ -189,7 +191,7 @@ pub fn mark_svg() -> String {
          <stop offset=\"0\" stop-color=\"{lb}\"/><stop offset=\"1\" stop-color=\"{lt}\"/>\n\
          </linearGradient>\n\
          </defs>\n\
-         <path d=\"M {x0:.2} {y0:.2} A {r} {r} 0 1 1 {x1:.2} {y1:.2}\" fill=\"none\" stroke=\"url(#ring)\" stroke-width=\"{t}\" stroke-linecap=\"round\"/>\n\
+         <path d=\"M {x0:.2} {yt:.2} H {xr:.2} A {r} {r} 0 0 1 {xr:.2} {yb:.2} H {x0:.2} Z\" fill=\"none\" stroke=\"url(#ring)\" stroke-width=\"{t}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n\
          <path d=\"M {bx:.2} {by:.2} Q {c1x:.2} {c1y:.2} {tx:.2} {ty:.2} Q {c2x:.2} {c2y:.2} {bx:.2} {by:.2} Z\" fill=\"url(#leaf)\"/>\n\
          </svg>\n",
         d = hex(GREEN_DEEP),
@@ -197,8 +199,9 @@ pub fn mark_svg() -> String {
         l = hex(GREEN_LIGHT),
         lb = hex(LEAF_BASE),
         lt = hex(LEAF_TOP),
-        r = RING_R,
-        t = RING_T,
+        x0 = D_X,
+        r = D_R,
+        t = D_T,
         c1x = mx + nx,
         c1y = my + ny,
         c2x = mx - nx,
@@ -234,8 +237,9 @@ fn letter(ch: char) -> Option<(Vec<S>, f32)> {
         't' => (vec![Line(3.0, -15.0, 3.0, -3.4), Arc(6.4, -3.4, 3.4, 270.0, 120.0), Line(0.0, -10.0, 9.0, -10.0)], 9.5),
         'v' => (vec![Line(0.0, -10.0, 5.0, 0.0), Line(5.0, 0.0, 10.0, -10.0)], 10.0),
         'r' => (vec![Line(0.0, -10.0, 0.0, 0.0), Arc(5.0, -5.0, 5.0, 270.0, 410.0)], 8.8),
-        'O' => (vec![Arc(7.6, -7.6, 7.6, 0.0, 360.0)], 15.2),
-        'S' => (vec![Arc(4.0, -11.4, 3.8, 50.0, -180.0), Arc(4.0, -3.8, 3.8, 0.0, 230.0)], 7.8),
+        'D' => (vec![Line(0.0, -15.2, 0.0, 0.0), Line(0.0, -15.2, 3.0, -15.2), Arc(3.0, -7.6, 7.6, 0.0, 180.0), Line(3.0, 0.0, 0.0, 0.0)], 10.6),
+        'e' => (vec![Line(0.0, -5.0, 10.0, -5.0), Arc(5.0, -5.0, 5.0, 90.0, -230.0)], 10.0),
+        'm' => (vec![Line(0.0, -10.0, 0.0, 0.0), Arc(4.0, -6.0, 4.0, 270.0, 450.0), Line(8.0, -6.0, 8.0, 0.0), Arc(12.0, -6.0, 4.0, 270.0, 450.0), Line(16.0, -6.0, 16.0, 0.0)], 16.0),
         _ => return None,
     })
 }
@@ -244,7 +248,6 @@ fn letter(ch: char) -> Option<(Vec<S>, f32)> {
 fn gap(prev: Option<char>, ch: char) -> f32 {
     match (prev, ch) {
         (None, _) => 0.0,
-        (Some('r'), 'O') => GAP - 0.8,
         _ => GAP,
     }
 }
@@ -269,7 +272,7 @@ fn draw_text(c: &mut Canvas, x: f32, y: f32, k: f32, s: &str, colour: &dyn Fn(us
         let t = STROKE * k;
         for st in strokes {
             match st {
-                S::Line(a, b, cc, d) => stroke_line(c, pen + a * k, y + b * k, pen + cc * k, y + d * k, t, col),
+                S::Line(a, b, cc, d) => stroke_line(c, pen + a * k, y + b * k, pen + cc * k, y + d * k, t, &|_| col),
                 S::Arc(cx, cy, r, a0, a1) => stroke_arc(c, pen + cx * k, y + cy * k, r * k, a0, a1, t, &|_| col),
                 S::Dot(dx, dy) => disc(c, pen + dx * k, y + dy * k, t * 0.62, col),
             }
@@ -278,13 +281,13 @@ fn draw_text(c: &mut Canvas, x: f32, y: f32, k: f32, s: &str, colour: &dyn Fn(us
     }
 }
 
-const NAME: &str = "cultivarOS";
+const NAME: &str = "Demeter";
 
 fn name_colour(ink: C, accent: C) -> impl Fn(usize) -> C {
-    move |i| if i >= 8 { accent } else { ink }
+    move |i| if i == 0 { accent } else { ink }
 }
 
-/// The "cultivarOS" wordmark, `height` px tall including ascender room (transparent background).
+/// The "Demeter" wordmark, `height` px tall including ascender room (transparent background).
 pub fn wordmark(height: u32, ink: C, accent: C) -> Canvas {
     let k0 = height as f32 / BOX_H;
     let w = (text_units(NAME) * k0).ceil() as u32 + 1;
@@ -381,7 +384,7 @@ pub fn social_preview() -> Canvas {
     c.blit_alpha(&mark(820, Scheme::OnDark), 780, -90, 26);
     let lock = lockup_horizontal(190, Scheme::OnDark, PAPER, GREEN_LIGHT);
     c.blit(&lock, 70, 150);
-    c.text(104, 420, "A small, friendly desktop OS.", 5, PAPER);
+    c.text(104, 420, "A friendly, Debian-based desktop.", 5, PAPER);
     c.text(104, 480, "Open source. MIT licensed.", 4, C::rgb(129, 199, 132));
     c
 }
@@ -433,18 +436,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mark_is_a_ring_with_an_opening_and_a_leaf() {
+    fn mark_is_a_d_with_a_leaf_inside() {
         let m = mark(200, Scheme::Colour);
         assert_eq!(m.get(0, 0).unwrap().a, 0, "corner is transparent");
-        assert_eq!(m.get(80, 70).unwrap().a, 0, "hollow inside the c");
-        assert_eq!(m.get(20, 100).unwrap().a, 255, "ring, left side");
-        assert_eq!(m.get(100, 20).unwrap().a, 255, "ring, top");
-        assert_eq!(m.get(100, 180).unwrap().a, 255, "ring, bottom");
-        // the opening of the c is on the right: just above/below the leaf there is no ring
-        assert_eq!(m.get(168, 104).unwrap().a, 0, "gap below the leaf");
-        let top = m.get(100, 33).unwrap();
-        let bottom = m.get(100, 167).unwrap();
-        assert!(top.luma() > bottom.luma(), "ring is lighter at the top: {:?} vs {:?}", top, bottom);
+        assert_eq!(m.get(53, 100).unwrap().a, 255, "stem of the D");
+        assert_eq!(m.get(80, 34).unwrap().a, 255, "top of the D");
+        assert_eq!(m.get(80, 166).unwrap().a, 255, "bottom of the D");
+        assert_eq!(m.get(147, 100).unwrap().a, 255, "bowl of the D");
+        assert_eq!(m.get(100, 72).unwrap().a, 0, "hollow inside the D, above the leaf");
+        assert_eq!(m.get(190, 100).unwrap().a, 0, "nothing right of the bowl");
+        let top = m.get(80, 34).unwrap();
+        let bottom = m.get(80, 166).unwrap();
+        assert!(top.luma() > bottom.luma(), "lighter at the top: {:?} vs {:?}", top, bottom);
         let gold = m.pixels_where(|p| p.a == 255 && p.r > 230 && p.g > 150 && p.b < 120);
         assert!(gold > 300, "the leaf is golden: {} px", gold);
     }
@@ -464,9 +467,9 @@ mod tests {
         }
         let w = wordmark(80, INK, GREEN_DEEP);
         assert_eq!(w.h, 80);
-        assert!(w.w > 80 * 4, "wordmark is a long strip: {}x{}", w.w, w.h);
+        assert!(w.w > 80 * 7 / 2, "wordmark is a long strip: {}x{}", w.w, w.h);
         assert!(w.pixels_where(|p| p.a == 255) > 800);
-        // "OS" takes the accent colour, the rest the ink colour
+        // the D takes the accent colour, the rest the ink colour
         let accent = w.pixels_where(|p| p.a == 255 && p.g > p.r + 40 && p.g > 80);
         assert!(accent > 100, "accent px {}", accent);
     }
@@ -474,7 +477,7 @@ mod tests {
     #[test]
     fn lockups_are_the_expected_shape() {
         let h = lockup_horizontal(100, Scheme::Colour, INK, GREEN_DEEP);
-        assert!(h.w > h.h * 3, "{}x{}", h.w, h.h);
+        assert!(h.w > h.h * 2, "{}x{}", h.w, h.h);
         let s = lockup_stacked(100, Scheme::Colour, INK, GREEN_DEEP);
         assert!(s.h > 100 && s.w > 100);
         assert_eq!(s.get(0, 0).unwrap().a, 0);
@@ -508,7 +511,7 @@ mod tests {
         let svg = mark_svg();
         assert!(svg.starts_with("<svg"));
         assert!(svg.contains("stroke-linecap=\"round\""));
-        assert!(svg.contains("A 33 33 0 1 1"));
+        assert!(svg.contains("A 33 33 0 0 1"));
         assert_eq!(svg.matches("<path").count(), 2);
     }
 

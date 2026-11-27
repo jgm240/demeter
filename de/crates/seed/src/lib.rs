@@ -1,4 +1,4 @@
-//! seed: cultivarOS's dependency-free UI toolkit.
+//! seed: Demeter's dependency-free UI toolkit.
 pub mod app;
 pub mod canvas;
 pub mod clipboard;

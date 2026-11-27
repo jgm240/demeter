@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Assemble the cultivar preview VM's boot files from an Alpine `linux-virt` .apk.
+"""Assemble the demeter preview VM's boot files from an Alpine `linux-virt` .apk.
 
-  build_vm.py --apk linux-virt-*.apk --cultivar-vm <musl binary> --apps apps/ --out build/vm
+  build_vm.py --apk linux-virt-*.apk --demeter-vm <musl binary> --apps apps/ --out build/vm
 
-Outputs <out>/Image (raw arm64 kernel) and <out>/initramfs.cpio.gz containing: the cultivar-vm
+Outputs <out>/Image (raw arm64 kernel) and <out>/initramfs.cpio.gz containing: the demeter-vm
 binary as /init, the kernel modules it needs (dependency-ordered in /modules.list), device
 nodes, and each app bundle's Info.plist. No root needed: the cpio archive is written by hand.
 """
@@ -154,14 +154,14 @@ class Cpio:
         return bytes(self.buf)
 
 
-def build_initramfs(cultivar_vm, apps_dir, modules):
+def build_initramfs(demeter_vm, apps_dir, modules):
     """modules: [(basename_with_.ko, bytes)] already decompressed, in load order."""
     c = Cpio()
     for d in ("proc", "sys", "dev", "home", "tmp", "modules", "Applications"):
         c.mkdirs(d)
     c.node("dev/console", 5, 1)
     c.node("dev/null", 1, 3, 0o666)
-    with open(cultivar_vm, "rb") as f:
+    with open(demeter_vm, "rb") as f:
         c.file("init", f.read(), 0o755)
     lst = ""
     for name, data in modules:
@@ -189,7 +189,7 @@ def sha256(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apk", required=True)
-    ap.add_argument("--cultivar-vm", required=True)
+    ap.add_argument("--demeter-vm", required=True)
     ap.add_argument("--apps", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--extra-module", action="append", default=[])
@@ -219,7 +219,7 @@ def main(argv=None):
     with open(os.path.join(a.out, "Image"), "wb") as f:
         f.write(kernel)
     with open(os.path.join(a.out, "initramfs.cpio.gz"), "wb") as f:
-        f.write(build_initramfs(a.cultivar_vm, a.apps, mods))
+        f.write(build_initramfs(a.demeter_vm, a.apps, mods))
     print("kernel %s: %d bytes; %d modules: %s" % (ver, len(kernel), len(mods), " ".join(n for n, _ in mods)))
     return 0
 

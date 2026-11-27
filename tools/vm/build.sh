@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the cultivar preview VM's boot files into build/vm/.
+# Build the demeter preview VM's boot files into build/vm/.
 #
 # Needs two downloads, which this script only performs if you pass --download:
 #   1. Rust std for aarch64-unknown-linux-musl   (rustup, static.rust-lang.org, ~31 MB)
@@ -11,7 +11,7 @@ command -v cargo >/dev/null 2>&1 || { echo "cargo not found: install Rust from h
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 vm="$root/build/vm"
 target=aarch64-unknown-linux-musl
-apk_name="${CULTIVAROS_VM_APK:-linux-virt-6.18.65-r0.apk}"
+apk_name="${DEMETER_VM_APK:-linux-virt-6.18.65-r0.apk}"
 apk_url="https://dl-cdn.alpinelinux.org/alpine/latest-stable/main/aarch64/$apk_name"
 download=0; [ "${1:-}" = "--download" ] && download=1
 mkdir -p "$vm/dl"
@@ -25,7 +25,7 @@ if [ ! -f "$vm/dl/$apk_name" ]; then
   curl -fL --retry 2 -o "$vm/dl/$apk_name.part" "$apk_url" && mv "$vm/dl/$apk_name.part" "$vm/dl/$apk_name"
 fi
 
-(cd "$root/de" && cargo build --release --target "$target" -p cultivar --bin cultivar-vm)
+(cd "$root/de" && cargo build --release --target "$target" -p demeter --bin demeter-vm)
 python3 "$root/tools/vm/build_vm.py" --apk "$vm/dl/$apk_name" \
-  --cultivar-vm "$root/de/target/$target/release/cultivar-vm" --apps "$root/apps" --out "$vm"
+  --demeter-vm "$root/de/target/$target/release/demeter-vm" --apps "$root/apps" --out "$vm"
 echo "ready: run tools/vm/run-qemu.sh"

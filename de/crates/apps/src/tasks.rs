@@ -147,7 +147,7 @@ mod tests {
         let mut t = Tasks::new(None);
         type_str(&mut t, "buy milk");
         type_str(&mut t, "   ");
-        type_str(&mut t, "ship cultivaros");
+        type_str(&mut t, "ship demeter");
         assert_eq!(t.items.len(), 2); // blank ignored
         t.event(&Event::Down(20, HEAD + 5));
         assert!(t.items[0].1);

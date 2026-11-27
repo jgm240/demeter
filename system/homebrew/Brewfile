@@ -1,6 +1,0 @@
-# Default cultivarOS packages (applied after Homebrew installs).
-brew "git"
-brew "python"
-brew "wget"
-brew "htop"
-brew "neovim"

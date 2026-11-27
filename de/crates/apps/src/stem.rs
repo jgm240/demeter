@@ -233,7 +233,7 @@ fn uname(flags: &[String]) -> String {
     let want = |c: char| letters.contains('a') || letters.contains(c) || (letters.is_empty() && c == 's');
     let fields = [
         ('s', rd("/proc/sys/kernel/ostype", "Linux")),
-        ('n', rd("/proc/sys/kernel/hostname", "cultivaros")),
+        ('n', rd("/proc/sys/kernel/hostname", "demeter")),
         ('r', rd("/proc/sys/kernel/osrelease", "unknown")),
         ('v', rd("/proc/sys/kernel/version", "unknown")),
         ('m', std::env::consts::ARCH.to_string()),
@@ -328,8 +328,8 @@ mod tests {
     #[test]
     fn runs_commands_and_captures_output() {
         let mut s = stem();
-        s.run("echo hello cultivaros");
-        assert!(s.lines.iter().any(|l| l == "hello cultivaros"));
+        s.run("echo hello demeter");
+        assert!(s.lines.iter().any(|l| l == "hello demeter"));
         s.run("echo oops 1>&2");
         assert!(s.lines.iter().any(|l| l == "oops"));
     }

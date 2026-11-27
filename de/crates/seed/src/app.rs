@@ -1,4 +1,4 @@
-//! Events and the `App` trait every cultivarOS app implements.
+//! Events and the `App` trait every Demeter app implements.
 use crate::canvas::Canvas;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

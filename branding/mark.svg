@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
-<title>cultivarOS</title>
+<title>Demeter</title>
 <defs>
 <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="0" y1="91.5" x2="0" y2="8.5">
 <stop offset="0" stop-color="#1b5e20"/><stop offset="0.5" stop-color="#43a047"/><stop offset="1" stop-color="#81c784"/>
 </linearGradient>
-<linearGradient id="leaf" gradientUnits="userSpaceOnUse" x1="44.00" y1="57.00" x2="89.03" y2="31.00">
+<linearGradient id="leaf" gradientUnits="userSpaceOnUse" x1="38.00" y1="67.00" x2="63.39" y2="49.22">
 <stop offset="0" stop-color="#ffa000"/><stop offset="1" stop-color="#ffe066"/>
 </linearGradient>
 </defs>
-<path d="M 79.14 65.49 A 33 33 0 1 1 67.49 22.01" fill="none" stroke="url(#ring)" stroke-width="17" stroke-linecap="round"/>
-<path d="M 44.00 57.00 Q 75.52 59.59 89.03 31.00 Q 57.52 28.41 44.00 57.00 Z" fill="url(#leaf)"/>
+<path d="M 26.50 17.00 H 40.50 A 33 33 0 0 1 40.50 83.00 H 26.50 Z" fill="none" stroke="url(#ring)" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 38.00 67.00 Q 58.73 69.58 63.39 49.22 Q 42.67 46.64 38.00 67.00 Z" fill="url(#leaf)"/>
 </svg>

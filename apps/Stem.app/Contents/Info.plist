@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.cultivaros.stem</string>
+	<string>org.demeter.stem</string>
 	<key>CFBundleName</key>
 	<string>Stem</string>
 	<key>CFBundlePackageType</key>
@@ -18,7 +18,7 @@
 	<string>0.1</string>
 	<key>CFBundleVersion</key>
 	<string>0.1</string>
-	<key>CultivarBuiltin</key>
+	<key>DemeterBuiltin</key>
 	<string>stem</string>
 </dict>
 </plist>

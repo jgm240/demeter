@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+# The Rust workspace has no third-party dependencies, so it builds offline from this tree.
+%:
+	dh $@
+
+override_dh_auto_build:
+	cd de && cargo build --release --offline -p demeter --bin demeter-session
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	cd de && cargo test --release --offline
+endif
+
+override_dh_auto_install:
+	install -D -m 0755 de/target/release/demeter-session debian/demeter-shell/usr/bin/demeter-session
+	install -d debian/demeter-shell/usr/share/demeter/apps
+	cp -a apps/*.app debian/demeter-shell/usr/share/demeter/apps/
+	install -D -m 0644 branding/mark.svg debian/demeter-shell/usr/share/icons/hicolor/scalable/apps/demeter.svg
+
+override_dh_auto_clean:
+	rm -rf de/target

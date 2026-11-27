@@ -1,17 +1,17 @@
-# cultivar preview VM (QEMU)
+# demeter preview VM (QEMU)
 
-A QEMU virtual machine that boots a small **Linux** guest whose only job is to run cultivar
-and the cultivarOS apps. It is a way to *see and use the desktop today*.
+A QEMU virtual machine that boots a small **Linux** guest whose only job is to run demeter
+and the Demeter apps. It is a way to *see and use the desktop today*.
 
-**It is not Darwin and not the real cultivarOS OS.** QEMU cannot boot Darwin/XNU. This VM
-exercises the desktop environment, the apps, and the `.app` bundle format; the Darwin
-installer path is separate (see ARCHITECTURE.md).
+**It is not the installed Demeter system.** This VM boots a minimal Linux (Alpine's `linux-virt`
+kernel, for a quick download) straight into the desktop and apps; there is no Debian userland in
+it. To try the real thing, build the live ISO (`tools/build-iso.sh`) and boot it in any VM.
 
 ## How it works
 
-`cultivar-vm` (a static musl binary built from this repo) is PID 1 inside an initramfs. It mounts
+`demeter-vm` (a static musl binary built from this repo) is PID 1 inside an initramfs. It mounts
 proc/sys/devtmpfs, loads the kernel modules in `/modules.list` (virtio GPU, input, evdev),
-then renders cultivar into `/dev/fb0` and reads `/dev/input/event*`. The kernel and modules come
+then renders demeter into `/dev/fb0` and reads `/dev/input/event*`. The kernel and modules come
 from Alpine's `linux-virt` package; the initramfs is assembled by `tools/vm/build_vm.py`
 (hand-written cpio, no root needed). QEMU uses HVF, so it runs at near-native speed on Apple Silicon.
 
@@ -30,5 +30,5 @@ Cross-linking uses `zig` (`tools/vm/zig-cc.sh`).
 ## Known limits
 
 - Software rendering only; no GPU acceleration. US keyboard layout. Clock is UTC.
-- Only the built-in cultivarOS apps run here.
+- Only the built-in Demeter apps run here.
 - Needs `hvf`; on other hosts drop `-accel hvf -cpu host` for `-cpu cortex-a72` (slow).

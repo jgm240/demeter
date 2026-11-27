@@ -251,9 +251,9 @@ impl App for Settings {
                 ui::heading(c, CX, 28, "About", "");
                 ui::card(c, Rect::new(CX, 58, CW, 150));
                 c.blit(&icons::logo(72), CX + 24, 80);
-                c.text(CX + 116, 88, "cultivarOS", 3, theme::text());
+                c.text(CX + 116, 88, "Demeter", 3, theme::text());
                 c.text(CX + 116, 122, "Version 0.1 (prototype)", 2, theme::text_dim());
-                c.text(CX + 116, 146, "Shell: cultivar Shell", 2, theme::text_dim());
+                c.text(CX + 116, 146, "Shell: Demeter Shell", 2, theme::text_dim());
                 c.text(CX + 116, 170, "Toolkit: seed", 2, theme::text_dim());
             }
         }

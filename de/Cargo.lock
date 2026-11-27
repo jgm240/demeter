@@ -3,25 +3,25 @@
 version = 4
 
 [[package]]
-name = "cultivar"
+name = "demeter"
 version = "0.1.0"
 dependencies = [
- "cultivar-apps",
+ "demeter-apps",
  "seed",
 ]
 
 [[package]]
-name = "cultivar-apps"
+name = "demeter-apps"
 version = "0.1.0"
 dependencies = [
  "seed",
 ]
 
 [[package]]
-name = "cultivar-host"
+name = "demeter-host"
 version = "0.1.0"
 dependencies = [
- "cultivar",
+ "demeter",
  "seed",
 ]
 

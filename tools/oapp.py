@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""oapp: create, check and sign .app bundles for cultivarOS.
+"""oapp: create, check and sign .app bundles for Demeter.
 
-  oapp.py new --builtin grove --name Grove --out apps/     # in-process cultivar app
+  oapp.py new --builtin grove --name Grove --out apps/     # in-process demeter app
   oapp.py new --exe ./mytool --name MyTool --id org.me.mytool --out apps/   # external app
   oapp.py check apps/Grove.app
   oapp.py icon apps/Grove.app build/icons/grove.icns
@@ -16,8 +16,8 @@ import subprocess
 import sys
 
 STUB = """#!/bin/sh
-# Built-in cultivarOS app: cultivar hosts it in-process. Open it from the cultivar dock.
-echo "{name} is a built-in cultivarOS app. Launch it from cultivar." >&2
+# Built-in Demeter app: demeter hosts it in-process. Open it from the demeter dock.
+echo "{name} is a built-in Demeter app. Launch it from demeter." >&2
 exit 1
 """
 REQUIRED = ["CFBundleName", "CFBundleIdentifier", "CFBundleExecutable", "CFBundlePackageType"]
@@ -43,14 +43,14 @@ def create(out, name, builtin=None, exe=None, bundle_id=None, version="0.1"):
     info = {
         "CFBundleName": name,
         "CFBundleDisplayName": name,
-        "CFBundleIdentifier": bundle_id or "org.cultivaros.%s" % (builtin or exe_name),
+        "CFBundleIdentifier": bundle_id or "org.demeter.%s" % (builtin or exe_name),
         "CFBundleExecutable": exe_name,
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": version,
     }
     if builtin:
-        info["CultivarBuiltin"] = builtin
+        info["DemeterBuiltin"] = builtin
     with open(os.path.join(app, "Contents", "Info.plist"), "wb") as f:
         plistlib.dump(info, f, fmt=plistlib.FMT_XML)
     return app

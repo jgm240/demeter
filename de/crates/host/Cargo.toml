@@ -1,12 +1,12 @@
 [package]
-name = "cultivar-host"
+name = "demeter-host"
 version = "0.1.0"
 edition = "2021"
-description = "C interface to cultivar, for native host front-ends (the macOS window app)"
+description = "C interface to demeter, for native host front-ends (the macOS window app)"
 
 [lib]
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 seed = { path = "../seed" }
-cultivar = { path = "../cultivar" }
+demeter = { path = "../demeter" }

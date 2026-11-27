@@ -1,57 +1,66 @@
-# cultivarOS architecture
+# Demeter architecture
 
-cultivarOS is an experimental operating system built from open-source parts. It contains **no
-proprietary Apple software and does not need any to build or run**.
+Demeter is a Linux distribution **based on Debian**. It adds a small, software-rendered desktop
+(Demeter Shell), its own apps, an installer and an updater. Everything else (kernel, userland,
+package manager, security updates) is Debian, installed from Debian's own mirrors.
 
-## What "based on Darwin" means here
+## What "based on Debian" means
 
-Darwin is the open-source core that Apple publishes at <https://github.com/apple-oss-distributions>
-under the Apple Public Source License (APSL): the XNU kernel, libSystem, dyld, launchd and BSD
-tools. cultivarOS's plan is to build that published source itself. This repository does not
-contain any of it; `system/fetch-darwin.sh` downloads pinned tags on request.
+- The installed system is a normal Debian 13 ("trixie") system created with `debootstrap`.
+- Demeter adds a few packages on top: `demeter-shell` (the desktop, the apps and a systemd
+  session service) and `demeter-desktop` (a metapackage that pulls in what a usable desktop
+  needs). They are built from this repository (`debian/`).
+- `/etc/os-release` says `ID=demeter`, `ID_LIKE=debian`, so tools that understand Debian
+  derivatives treat it as one. Debian's own file is kept aside with `dpkg-divert`.
+- Packages come from Debian (`apt`). The **Nursery** app is a front end for `apt`.
+- Demeter is not Debian and is not endorsed by the Debian project; see [NOTICE.md](../NOTICE.md).
 
-Constraints that shape the design:
+## Design choices
 
-1. **Kernel.** Only what Apple publishes can be used. The published XNU source for macOS 26.5
-   refers to a few headers that are not published (TrustCache, CoreEntitlements), so building
-   it needs workarounds. Research on this lives in `boot/xnu-uefi` and is not booting yet.
-2. **Graphics.** There is no open GPU driver for Apple hardware. cultivar Shell is a
-   **software-rendered** desktop drawing to a framebuffer; GPU acceleration is out of scope.
-3. **Apps.** cultivarOS apps use the `seed` toolkit and ship as bundles (a folder with an
-   `Info.plist`). Third-party programs that need other frameworks will not run.
-4. **Homebrew.** Homebrew is open source and can be offered at first boot; see
-   [HOMEBREW.md](HOMEBREW.md).
+1. **No display server, no GPU driver needed.** Demeter Shell is software-rendered and draws
+   to the Linux framebuffer (`/dev/fb0`), reading input from evdev. It works on any machine
+   Linux can boot, at the cost of no GPU acceleration.
+2. **Apps** use the `seed` toolkit and ship as bundles (a folder with an `Info.plist`). They run
+   inside the shell process today; a panic in one app is caught and does not take the desktop down.
+3. **Small and dependency-free.** The Rust workspace has no third-party crates, so it builds
+   offline from this tree and is easy to package for Debian.
+
+## Components
+
+```
+ live ISO (live-build) ──► installer (Python) ──► debootstrap Debian ──► + demeter-desktop
+                                                         │
+ installed system                                        ▼
+   Debian base ── systemd ── demeter-session@USER.service ──► demeter-session (Demeter Shell)
+                                                                 ├─ seed toolkit (canvas, widgets, theme)
+                                                                 └─ apps (bundles in /usr/share/demeter/apps)
+ updater (Python) ── private GitHub repo ──► source/install folder (with rollback)
+ apt ── Debian mirrors ──► the base system and packages (Nursery is its front end)
+```
 
 ## Status
 
 | Part | State |
 | --- | --- |
-| cultivar Shell and apps | working, run in a Linux preview VM ([VM.md](VM.md)) and in a macOS window ([HOST.md](HOST.md)) |
-| Installer | dry-run scaffold; refuses to change disks until a real, checksummed payload exists |
-| Bootable cultivarOS image | **does not exist yet** |
-| Source-built XNU + UEFI loader | research, not booting |
+| Demeter Shell and apps | working; run in a macOS window ([HOST.md](HOST.md)) and a Linux preview VM ([VM.md](VM.md)) |
+| Installer (`installer/`) | plan builder and dry-run tested; **not yet run on a real disk** |
+| Debian packages (`debian/`) | written; **not yet built** |
+| Live ISO (`packaging/live-build`, `tools/build-iso.sh`) | written; **not yet built** |
+| Updater (`updater/`) | working against the private GitHub repo ([UPDATER.md](UPDATER.md)) |
+| Apple Silicon | not supported by Debian itself; see below |
 
-## Components
+## Apple Silicon
 
-```
- recoveryOS ── step2.sh ─ kmutil/bputil ──► boot policy for the cultivarOS volume
- host Mac ──── installer (Python) ────────► resize container, create volume, write system image
- cultivarOS volume
-   ├─ System: Darwin userland (built from source), cultivar Shell, apps
-   ├─ Data:   /Users, /Applications, /opt/homebrew
-   └─ launchd ─► cultivar (shell) ─► apps (bundles, seed toolkit)
-```
+Debian does not boot on Apple Silicon Macs by itself. The Asahi Linux project supplies the
+bootloader chain and kernel for that. Demeter's installer targets UEFI machines (PCs, ARM
+servers, virtual machines). Running it on an Apple Silicon Mac would mean first installing
+Asahi's UEFI environment; that path is untested here.
 
-## cultivar Shell
+## Demeter Shell
 
 - `seed`: canvas (software rasteriser), bitmap font, widgets, events, PNG encoder, plist parser,
-  theme and settings, 3D wallpapers.
-- `cultivar`: window manager, menu bar, dock, App Grid, bundle discovery. Backend-agnostic:
-  headless (PNG frames, used for tests), a Linux framebuffer guest, and a macOS window host.
-- Apps run in-process behind an `App` trait for now; out-of-process apps over IPC come later.
-
-## Unverified assumptions (validate on a spare machine)
-
-- A custom `launchd` payload boots on a volume with reduced security.
-- The boot firmware's framebuffer is usable without a vendor display driver.
-- Homebrew's bottles work on a source-built Darwin userland.
+  theme and settings, 3D wallpapers, procedural icons and logo.
+- `demeter`: window manager, menu bar, dock, App Grid, search, bundle discovery. Backends:
+  headless (PNG frames, used for tests), the Linux framebuffer (`demeter-session`, and
+  `demeter-vm` for the preview VM), and a macOS window host for development.
+- `demeter-apps`: the built-in apps behind an `App` trait.

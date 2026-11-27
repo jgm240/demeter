@@ -4,74 +4,72 @@
 
 ## What this repository contains
 
-Original code, written for this project: the cultivar Shell desktop, its `seed` toolkit and apps,
-the installer scaffold, the Linux preview-VM scripts, the host window app, a UEFI loader
-experiment, and the logo and icons (drawn in code).
+Original code written for this project: the Demeter Shell desktop, its `seed` toolkit and apps,
+the Debian packaging, the installer, the updater, the Linux preview-VM scripts, the host window
+app, and the logo and icons (drawn in code).
 
-It contains **no Apple software and no third-party binaries**: no Apple executables, frameworks,
-system apps, installers, icons or fonts, and no vendored libraries. Nothing in the repository
-copies software from a Mac.
+It contains **no third-party binaries and no vendored libraries**.
+
+## Based on Debian
+
+Demeter is a derivative of [Debian](https://www.debian.org). Installed systems and live images
+are assembled from Debian's own packages, downloaded from Debian's mirrors at install or build
+time. Those packages keep their own licenses (mostly GPL and others), and Debian's source is
+available from Debian. If you ever distribute an image, you are responsible for providing the
+sources and license texts that its packages require.
+
+- "Debian" is a registered trademark of Software in the Public Interest, Inc. Demeter is **not**
+  Debian, is not endorsed by or affiliated with the Debian project, and does not use the Debian
+  name in its own name or the Debian logos in its branding. It says "based on Debian" only to
+  describe what it is built from, as Debian's derivatives guidelines ask.
+- Demeter's `/etc/os-release` identifies the system as Demeter (`ID=demeter`, `ID_LIKE=debian`).
 
 ## Things scripts can download for you (never included here)
 
 | What | Used by | License | Notes |
 | --- | --- | --- | --- |
-| Darwin sources (XNU and others) from github.com/apple-oss-distributions | `system/fetch-darwin.sh`, research in `boot/` | Apple Public Source License (APSL) | You fetch them yourself. Modified versions you distribute must follow the APSL. |
-| Alpine Linux `linux-virt` kernel and modules | `tools/vm/build.sh --download` | GPL and others | Used only to boot the preview VM. If you ever distribute a VM image, you must provide its source. |
+| Debian packages (base system, kernel, GRUB, network manager, ...) | installer, live ISO | various (GPL, etc.) | From deb.debian.org at install/build time. |
+| Alpine Linux `linux-virt` kernel and modules | `tools/vm/build.sh --download` | GPL and others | Only to boot the quick preview VM. |
 | Rust standard library for extra targets | `rustup target add ...` | MIT / Apache-2.0 | Installed by `rustup` into your own toolchain. |
-| Homebrew | first-boot step on an installed system | BSD-2-Clause | Downloaded from Homebrew on the installed machine, only if the user opts in. |
-
-## Apple's software license
-
-Apple's macOS Software License Agreement licenses macOS for use on Apple-branded systems, and
-does not allow copying, modifying or making derivative works of Apple's software (apart from
-specific open-source components it names). So this project does not bundle, copy or modify
-macOS, and the installer never touches Apple's installers or apps. Anyone distributing builds
-of this project should keep it that way.
 
 ## Names and trademarks
 
-- **cultivarOS** (written with a lowercase c) and **cultivar Shell** are the names of this
-  project. They have not been checked against any trademark register. Do a search for your
-  country before relying on them.
-- Apple, Mac, macOS, Xcode and other Apple names are trademarks of Apple Inc. (Darwin is the name of Apple's open-source core.) They appear
-  here only to describe what the project is based on or runs next to. This project is not
+- **Demeter** and **Demeter Shell** are the names of this project. They have not been checked
+  against any trademark register.
+- Apple, Mac, macOS, Xcode and other Apple names are trademarks of Apple Inc. They appear here
+  only because a development helper runs the desktop in a macOS window. This project is not
   affiliated with, endorsed by or sponsored by Apple Inc.
 - Apple's trademark list includes "Launchpad", "Finder", "Safari", "Spotlight" and "Mission
-  Control". cultivarOS avoids them: its app launcher is called **App Grid**, and it ships no apps
-  with those names.
-- The logo (a stylised tree) and all icons are original artwork drawn in code.
+  Control". Demeter avoids them: its app launcher is called **App Grid**, its search is called
+  **Search**, and it ships no apps with those names.
+- The logo (a "D" with a leaf) and all icons are original artwork drawn in code.
 
 ## License
 
 The code in this repository is released under the MIT License (see `LICENSE`). Artwork, icons and
-the logo are original and covered by the same license. The third-party items in the table above
-keep their own licenses.
+the logo are original and covered by the same license. The third-party items above keep their
+own licenses.
 
 ## Names that may conflict (found in a quick web search, not a legal clearance)
 
-A quick search found no existing operating system called cultivarOS or Cultivar OS, and no
-GitHub project by that name. "Cultivar" is an ordinary English word (a cultivated plant
-variety), so it is also used by others:
+A quick search found no software or operating system called Demeter. The word has other uses,
+and from general knowledge (not confirmed by that search) at least these are worth checking:
 
-- **CULTIVAR**, pending US trademark applications by the Napa Valley Farmworker Foundation
-  (class 41, education and entertainment, filed 2025) and by Trulieve, Inc. (filed 2026).
-  Neither appears to cover operating systems, but check the goods and services yourself.
-- **Cultivar**, a financial-operations (accounting) service for consumer-goods brands.
-- **Best Cultivar**, a soybean-variety selection app, and many farming apps that use the plain
-  word in a descriptive way.
+- **Demeter**, a well-known certification mark for biodynamic farming (Demeter International).
+  That is agriculture, not software, but the mark is old and widely registered.
+- Various other registered or pending marks and products named Demeter in unrelated fields.
+- A listing on a download site for a small Linux app called Demeter (alpha, unknown maintainer).
 
-Because the word is common and descriptive, the name is easy to search for but hard to claim
-exclusively. Aggregator websites are not official records. Before relying on "cultivarOS",
-search the trademark register (USPTO TSDR, EUIPO, and your own country) for CULTIVAR in
-classes 9 and 42, and consider asking a trademark lawyer. Renaming is cheap now and
-expensive later.
+Demeter is also the name of a Greek goddess, so the word is common and descriptive-adjacent.
+Before relying on the name, search the trademark registers (USPTO, EUIPO and your own country)
+for DEMETER in classes 9 and 42, and consider asking a trademark lawyer. Renaming is cheap now
+and expensive later.
 
-Other names mentioned here (Asahi Linux, Homebrew, Alpine Linux, QEMU, Rust) belong to their
+Other names mentioned here (Debian, Asahi Linux, Alpine Linux, QEMU, Rust) belong to their
 owners and are used only to describe what the project works with.
 
 ## Before you publish
 
 - Run `python3 tools/check-no-apple.py` before every release. It fails if a Mac executable, an
   installer image, or an Apple-trademarked product name ends up in the repository.
-- Publish from a clean git repository (the build folders contain files with the old name).
+- Publish from a clean git repository (the build folders may contain files with old names).

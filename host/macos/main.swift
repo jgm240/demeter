@@ -1,4 +1,4 @@
-// cultivar Shell for macOS: shows the desktop in a normal window under the host's own window
+// Demeter Shell for macOS: shows the desktop in a normal window under the host's own window
 // manager. This file owns the window, mouse, keyboard and macOS file icons; all desktop logic
 // lives in the Rust core (de/crates/host). Nothing is copied from macOS.
 import AppKit
@@ -42,13 +42,13 @@ func parseOptions() -> Options {
         case "--accent": if let v = args.first { o.accent = v; args.removeFirst() }
         case "--open": if let v = args.first { o.open.append(v); args.removeFirst() }
         case "--pin": if let v = args.first { o.pins = (o.pins ?? []) + [v]; args.removeFirst() }
-        default: FileHandle.standardError.write(Data("cultivar-host: ignoring unknown argument \(a)\n".utf8))
+        default: FileHandle.standardError.write(Data("demeter-host: ignoring unknown argument \(a)\n".utf8))
         }
     }
     if o.apps.isEmpty {
-        if let env = ProcessInfo.processInfo.environment["CULTIVAROS_APPS"] { o.apps = env }
+        if let env = ProcessInfo.processInfo.environment["DEMETER_APPS"] { o.apps = env }
         else {
-            // build/host/cultivar-host -> <repo>/apps
+            // build/host/demeter-host -> <repo>/apps
             let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
             o.apps = exe.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("apps").path
         }
@@ -68,7 +68,7 @@ final class Desktop {
     }()
 
     init?(width: Int, height: Int, apps: String, home: String, pins: [String]) {
-        guard let h = cultivar_create(UInt32(width), UInt32(height), apps, home, pins.joined(separator: "\n")) else { return nil }
+        guard let h = demeter_create(UInt32(width), UInt32(height), apps, home, pins.joined(separator: "\n")) else { return nil }
         host = h
         self.width = width
         self.height = height
@@ -76,20 +76,20 @@ final class Desktop {
         loadExternalIcons()
     }
 
-    deinit { cultivar_destroy(host) }
+    deinit { demeter_destroy(host) }
 
-    var bundleCount: Int { Int(cultivar_bundle_count(host)) }
+    var bundleCount: Int { Int(demeter_bundle_count(host)) }
 
     func bundleInfo(_ i: Int) -> (path: String, external: Bool)? {
         var path = [CChar](repeating: 0, count: 4096)
         var ext: Int32 = 0
-        guard cultivar_bundle_info(host, Int32(i), &path, path.count, &ext) == 0 else { return nil }
+        guard demeter_bundle_info(host, Int32(i), &path, path.count, &ext) == 0 else { return nil }
         return (String(cString: path), ext == 1)
     }
 
     /// Icons for apps you pin with --pin, read from the running system when needed (never stored).
     private func loadExternalIcons() {
-        let size = 192   // cultivar scales this down for the dock (64) and AppGrid (96)
+        let size = 192   // demeter scales this down for the dock (64) and AppGrid (96)
         for i in 0..<bundleCount {
             guard let info = bundleInfo(i), info.external else { continue }
             let icon = NSWorkspace.shared.icon(forFile: info.path)
@@ -103,7 +103,7 @@ final class Desktop {
                 icon.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
                 NSGraphicsContext.restoreGraphicsState()
             }
-            cultivar_set_icon(host, Int32(i), px, UInt32(size), UInt32(size))
+            demeter_set_icon(host, Int32(i), px, UInt32(size), UInt32(size))
         }
     }
 
@@ -111,14 +111,14 @@ final class Desktop {
         guard w > 0, h > 0, w != width || h != height else { return }
         width = w; height = h
         buf = [UInt8](repeating: 0, count: w * h * 4)
-        cultivar_resize(host, UInt32(w), UInt32(h))
+        demeter_resize(host, UInt32(w), UInt32(h))
     }
 
     func render() -> CGImage? {
-        let want = cultivar_clock24() == 1 ? "EEE HH:mm" : "EEE h:mm a"
+        let want = demeter_clock24() == 1 ? "EEE HH:mm" : "EEE h:mm a"
         if clockFormat.dateFormat != want { clockFormat.dateFormat = want }
-        cultivar_set_clock(host, clockFormat.string(from: Date()))
-        let ok = buf.withUnsafeMutableBufferPointer { cultivar_render(host, $0.baseAddress, $0.count) }
+        demeter_set_clock(host, clockFormat.string(from: Date()))
+        let ok = buf.withUnsafeMutableBufferPointer { demeter_render(host, $0.baseAddress, $0.count) }
         guard ok == 0, let provider = CGDataProvider(data: Data(buf) as CFData) else { return nil }
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -129,14 +129,14 @@ final class Desktop {
     func launchExternal(_ index: Int) {
         guard let info = bundleInfo(index), info.external else { return }
         NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: info.path), configuration: NSWorkspace.OpenConfiguration()) { _, err in
-            if let err = err { FileHandle.standardError.write(Data("cultivar-host: could not open \(info.path): \(err.localizedDescription)\n".utf8)) }
+            if let err = err { FileHandle.standardError.write(Data("demeter-host: could not open \(info.path): \(err.localizedDescription)\n".utf8)) }
         }
     }
 }
 
 // MARK: - The view
 
-final class CultivarView: NSView {
+final class DemeterView: NSView {
     let desktop: Desktop
     private var image: CGImage?
     private var ticks = 0
@@ -167,23 +167,23 @@ final class CultivarView: NSView {
 
     /// Save a screenshot taken with the screenshot shortcut to the Pictures folder.
     func saveScreenshotIfAny() {
-        let n = cultivar_screenshot_len(desktop.host)
+        let n = demeter_screenshot_len(desktop.host)
         guard n > 0 else { return }
         var data = [UInt8](repeating: 0, count: n)
-        guard cultivar_screenshot_read(desktop.host, &data, n) == n else { return }
+        guard demeter_screenshot_read(desktop.host, &data, n) == n else { return }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
         let dir = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory())
-        let url = dir.appendingPathComponent("cultivar Screenshot \(f.string(from: Date())).png")
+        let url = dir.appendingPathComponent("demeter Screenshot \(f.string(from: Date())).png")
         do { try Data(data).write(to: url); print("saved \(url.path)") }
-        catch { FileHandle.standardError.write(Data("cultivar-host: could not save screenshot: \(error.localizedDescription)\n".utf8)) }
+        catch { FileHandle.standardError.write(Data("demeter-host: could not save screenshot: \(error.localizedDescription)\n".utf8)) }
     }
 
     private func pushPasteboard() {
-        if let s = NSPasteboard.general.string(forType: .string) { cultivar_clipboard_set(s) }
+        if let s = NSPasteboard.general.string(forType: .string) { demeter_clipboard_set(s) }
     }
     private func pullPasteboard() {
         var buf = [CChar](repeating: 0, count: 1 << 20)
-        if cultivar_clipboard_get(&buf, buf.count) > 0 {
+        if demeter_clipboard_get(&buf, buf.count) > 0 {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(String(cString: buf), forType: .string)
         }
@@ -191,7 +191,7 @@ final class CultivarView: NSView {
     /// 0 copy, 1 cut, 2 paste, 3 select all, 4 save, 5 close, 6 next, 7 previous, 8 AppGrid, 9 screenshot
     private func shortcut(_ code: Int32) {
         if code == 2 { pushPasteboard() }
-        cultivar_shortcut(desktop.host, code)
+        demeter_shortcut(desktop.host, code)
         if code == 0 || code == 1 { pullPasteboard() }
         dirty = true
         saveScreenshotIfAny()
@@ -200,12 +200,12 @@ final class CultivarView: NSView {
     private var scrollRemainder: CGFloat = 0
     override func scrollWheel(with e: NSEvent) {
         let delta = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY / 12 : e.scrollingDeltaY * 3
-        scrollRemainder += -delta   // AppKit: positive = content moves down; cultivar: positive = later content
+        scrollRemainder += -delta   // AppKit: positive = content moves down; demeter: positive = later content
         let lines = Int(scrollRemainder.rounded(.towardZero))
         guard lines != 0 else { return }
         scrollRemainder -= CGFloat(lines)
         let p = convert(e.locationInWindow, from: nil)
-        cultivar_scroll(desktop.host, Int32(p.x), Int32(p.y), Int32(lines))
+        demeter_scroll(desktop.host, Int32(p.x), Int32(p.y), Int32(lines))
         dirty = true
     }
 
@@ -213,7 +213,7 @@ final class CultivarView: NSView {
         saveScreenshotIfAny()
         ticks += 1
         // redraw on input, every frame while a window animation runs, and once a second for the clock
-        if dirty || ticks % 30 == 0 || cultivar_animating(desktop.host) != 0 { refresh() }
+        if dirty || ticks % 30 == 0 || demeter_animating(desktop.host) != 0 { refresh() }
     }
 
     override func draw(_ rect: NSRect) {
@@ -227,7 +227,7 @@ final class CultivarView: NSView {
     // MARK: input
     private func pointer(_ kind: Int32, _ e: NSEvent) {
         let p = convert(e.locationInWindow, from: nil)
-        let r = cultivar_pointer(desktop.host, kind, Int32(p.x), Int32(p.y))
+        let r = demeter_pointer(desktop.host, kind, Int32(p.x), Int32(p.y))
         if r >= 0 { desktop.launchExternal(Int(r)) }
         dirty = true
     }
@@ -253,17 +253,17 @@ final class CultivarView: NSView {
         }
         if flags.contains(.control) && e.keyCode == 48 { shortcut(flags.contains(.shift) ? 7 : 6); return }  // Ctrl+Tab
         switch e.keyCode {
-        case 51: cultivar_key(desktop.host, 0)           // delete
-        case 36, 76: cultivar_key(desktop.host, 1)       // return, keypad enter
-        case 123: cultivar_key(desktop.host, 2)
-        case 124: cultivar_key(desktop.host, 3)
-        case 126: cultivar_key(desktop.host, 4)
-        case 125: cultivar_key(desktop.host, 5)
-        case 53: cultivar_key(desktop.host, 6)           // escape
-        case 48: cultivar_key(desktop.host, 7)           // tab
+        case 51: demeter_key(desktop.host, 0)           // delete
+        case 36, 76: demeter_key(desktop.host, 1)       // return, keypad enter
+        case 123: demeter_key(desktop.host, 2)
+        case 124: demeter_key(desktop.host, 3)
+        case 126: demeter_key(desktop.host, 4)
+        case 125: demeter_key(desktop.host, 5)
+        case 53: demeter_key(desktop.host, 6)           // escape
+        case 48: demeter_key(desktop.host, 7)           // tab
         default:
             for u in (e.characters ?? "").unicodeScalars where u.value >= 32 && u.value != 127 && !(0xF700...0xF8FF).contains(u.value) {
-                cultivar_char(desktop.host, u.value)
+                demeter_char(desktop.host, u.value)
             }
         }
         dirty = true
@@ -273,16 +273,16 @@ final class CultivarView: NSView {
 // MARK: - App
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let view: CultivarView
+    let view: DemeterView
     var window: NSWindow!
     var timer: Timer?
 
-    init(view: CultivarView) { self.view = view }
+    init(view: DemeterView) { self.view = view }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "cultivar Shell"
+        window.title = "Demeter Shell"
         window.contentView = view
         window.acceptsMouseMovedEvents = true
         window.collectionBehavior = [.fullScreenPrimary]
@@ -300,7 +300,7 @@ func buildMenu() {
     let main = NSMenu()
     let appItem = NSMenuItem(); main.addItem(appItem)
     let appMenu = NSMenu(); appItem.submenu = appMenu
-    appMenu.addItem(withTitle: "Quit cultivar Shell", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: "Quit Demeter Shell", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     let viewItem = NSMenuItem(); main.addItem(viewItem)
     let viewMenu = NSMenu(title: "View"); viewItem.submenu = viewMenu
     let fs = viewMenu.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
@@ -320,40 +320,40 @@ let opts = parseOptions()
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 
-if let d = opts.dark { cultivar_set_dark(d ? 1 : 0) }
-if let w = opts.wallpaper { cultivar_set_wallpaper(w) }
-if let a = opts.accent, cultivar_set_accent(a) != 0 { FileHandle.standardError.write(Data("cultivar-host: ignoring --accent \(a) (not a hex colour)\n".utf8)) }
+if let d = opts.dark { demeter_set_dark(d ? 1 : 0) }
+if let w = opts.wallpaper { demeter_set_wallpaper(w) }
+if let a = opts.accent, demeter_set_accent(a) != 0 { FileHandle.standardError.write(Data("demeter-host: ignoring --accent \(a) (not a hex colour)\n".utf8)) }
 let pins = (opts.pins ?? []).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path }
 guard let desktop = Desktop(width: opts.width, height: opts.height, apps: opts.apps, home: opts.home, pins: pins) else {
-    FileHandle.standardError.write(Data("cultivar-host: could not start (apps folder: \(opts.apps))\n".utf8))
+    FileHandle.standardError.write(Data("demeter-host: could not start (apps folder: \(opts.apps))\n".utf8))
     exit(1)
 }
-let view = CultivarView(desktop: desktop)
-for (i, id) in opts.open.enumerated() { cultivar_open(desktop.host, id, Int32(60 + i * 40), Int32(70 + i * 36)) }
+let view = DemeterView(desktop: desktop)
+for (i, id) in opts.open.enumerated() { demeter_open(desktop.host, id, Int32(60 + i * 40), Int32(70 + i * 36)) }
 
 if let path = opts.snapshot {
     // Headless check of the real view path: script some input, draw the NSView, save a PNG.
     func type(_ text: String) {
         for ch in text.unicodeScalars {
-            if ch == "\n" { cultivar_key(desktop.host, 1) } else { cultivar_char(desktop.host, ch.value) }
+            if ch == "\n" { demeter_key(desktop.host, 1) } else { demeter_char(desktop.host, ch.value) }
         }
     }
     let scene: [(String, Int, Int, String)] = [
-        ("grove", 20, 48, ""), ("sprout", 560, 48, "cultivar Shell on macOS\nNow with a polished look"), ("calc", 1090, 48, "6*7="),
-        ("settings", 20, 480, ""), ("tasks", 700, 480, "Ship cultivarOS\nTest the new theme\nPick an accent\n"), ("about", 1080, 480, ""),
+        ("grove", 20, 48, ""), ("sprout", 560, 48, "Demeter Shell on macOS\nNow with a polished look"), ("calc", 1090, 48, "6*7="),
+        ("settings", 20, 480, ""), ("tasks", 700, 480, "Ship Demeter\nTest the new theme\nPick an accent\n"), ("about", 1080, 480, ""),
     ]
     for (id, x, y, text) in scene where opts.width > x + 200 {
-        cultivar_open(desktop.host, id, Int32(x), Int32(y))
+        demeter_open(desktop.host, id, Int32(x), Int32(y))
         type(text)
     }
-    if opts.app_grid { cultivar_shortcut(desktop.host, 8) }
+    if opts.app_grid { demeter_shortcut(desktop.host, 8) }
     let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
     window.contentView = view
     view.refresh()
     guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { exit(1) }
     view.cacheDisplay(in: view.bounds, to: rep)
     guard let png = rep.representation(using: .png, properties: [:]), (try? png.write(to: URL(fileURLWithPath: path))) != nil else {
-        FileHandle.standardError.write(Data("cultivar-host: could not write \(path)\n".utf8)); exit(1)
+        FileHandle.standardError.write(Data("demeter-host: could not write \(path)\n".utf8)); exit(1)
     }
     print("wrote \(path) (\(rep.pixelsWide)x\(rep.pixelsHigh)), \(desktop.bundleCount) dock items")
     exit(0)

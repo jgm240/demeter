@@ -1,0 +1,25 @@
+Source: demeter
+Section: x11
+Priority: optional
+Maintainer: Demeter contributors <321679631+jgm240@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cargo, rustc (>= 1.80), python3
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/jgm240/demeter
+Vcs-Git: https://github.com/jgm240/demeter.git
+
+Package: demeter-shell
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, systemd
+Recommends: demeter-desktop
+Description: Demeter Shell, a small software-rendered desktop, and its apps
+ Demeter Shell draws straight to the Linux framebuffer and reads input from evdev, so it needs
+ no display server and no GPU driver. It ships with the Demeter apps (files, notes, terminal,
+ tasks, paint, calculator, clock, settings and more) and a session service.
+
+Package: demeter-desktop
+Architecture: all
+Depends: demeter-shell, network-manager, sudo, ${misc:Depends}
+Recommends: firmware-linux-free, zram-tools
+Description: The Demeter desktop (metapackage)
+ Installs everything needed for a usable Demeter desktop on top of Debian.

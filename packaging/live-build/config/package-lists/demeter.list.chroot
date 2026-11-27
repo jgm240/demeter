@@ -1,0 +1,18 @@
+# Debian packages in the live image (Demeter's own .debs come from config/packages.chroot/)
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+linux-image-amd64
+network-manager
+sudo
+debootstrap
+gdisk
+dosfstools
+e2fsprogs
+btrfs-progs
+parted
+python3
+grub-efi-amd64-bin
+grub-efi-arm64-bin
+efibootmgr

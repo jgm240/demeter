@@ -1,22 +1,22 @@
-# cultivarOS
+# Demeter
 
 An experimental operating system built from open-source parts: a Darwin-based core (not yet
-bootable), **cultivar Shell** (its desktop), and its own apps. It includes an Asahi-style installer
+bootable), **Demeter Shell** (its desktop), and its own apps. It includes an Asahi-style installer
 scaffold for Apple Silicon Macs and a Linux preview VM so you can try the desktop today.
 
-> **Status: early.** cultivar Shell and the apps are real and tested, and run in a Linux preview
-> VM and in a macOS window. There is **no bootable cultivarOS image yet**, and the installer
+> **Status: early.** Demeter Shell and the apps are real and tested, and run in a Linux preview
+> VM and in a macOS window. There is **no bootable Demeter image yet**, and the installer
 > refuses to touch a disk until a verified payload exists. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 >
-> cultivarOS contains no proprietary Apple software. See [NOTICE.md](NOTICE.md).
+> Demeter contains no proprietary Apple software. See [NOTICE.md](NOTICE.md).
 
 ## Look and feel
 
 - **Settings** app: light/dark mode, accent colour (presets or any hex), wallpaper, animations,
-  24-hour clock. Saved to `~/.cultivaros/settings.txt`.
+  24-hour clock. Saved to `~/.demeter/settings.txt`.
 - **Wallpapers:** Meadow plus four 3D scenes (Orbs, Rings, Dunes, Blocks) drawn by a built-in
   ray-marcher that follows your theme. Preview them all:
-  `cd de && cargo run --release -p cultivar --bin cultivar -- --wallpapers ../build/wallpapers`.
+  `cd de && cargo run --release -p demeter --bin demeter -- --wallpapers ../build/wallpapers`.
 - **Windows:** red closes, yellow minimizes into the dock, green goes fullscreen (the dock
   auto-hides). Launching an app animates its dock icon into the window.
 - **App Grid:** a searchable, paged grid of all apps (Ctrl/Cmd+L, or the first dock icon).
@@ -27,9 +27,10 @@ scaffold for Apple Silicon Macs and a Linux preview VM so you can try the deskto
 | --- | --- |
 | `installer/` | Asahi-style installer: `curl \| sh` bootstrap, Python stage 1 (runs on the host Mac), `step2.sh` (runs in recoveryOS). Dry-run by default. |
 | `system/` | Darwin source manifest, release metadata, Homebrew first-boot integration. |
-| `de/` | cultivar Shell (Rust, no dependencies): `seed` toolkit, `cultivar` shell, apps, C interface for hosts. |
-| `apps/` | cultivarOS apps: Grove (files), Sprout (notes), Stem (terminal), Tasks, Petal (paint), Calc, Clock, Settings, About. |
-| `host/` | Native macOS window for cultivar Shell (Swift over the Rust core): `tools/host/run.sh`. |
+| `de/` | Demeter Shell (Rust, no dependencies): `seed` toolkit, `demeter` shell, apps, C interface for hosts. |
+| `apps/` | Demeter apps: Grove (files), Sprout (notes), Stem (terminal), Tasks, Petal (paint), Calc, Clock, Settings, About. |
+| `updater/` | Updater that signs in to the private GitHub repo and installs new versions with rollback ([docs/UPDATER.md](docs/UPDATER.md)). |
+| `host/` | Native macOS window for Demeter Shell (Swift over the Rust core): `tools/host/run.sh`. |
 | `boot/xnu-uefi/` | Research: a UEFI loader for a source-built XNU kernel. Not booting. |
 | `tools/` | App-bundle tool (`oapp.py`), icon builder, VM scripts, publishing checks. |
 | `docs/` | Architecture, roadmap, installer, Homebrew, host and VM docs. |
@@ -38,16 +39,16 @@ scaffold for Apple Silicon Macs and a Linux preview VM so you can try the deskto
 
 ```bash
 # Installer, dry run with a simulated disk (never touches your real disks)
-python3 installer/cultivaros_installer --simulate
+python3 installer/demeter_installer --simulate
 
 # All tests
 python3 -m unittest discover -s installer/tests
 (cd de && cargo test)
 
-# cultivar Shell in a macOS window (needs Xcode's command-line tools for swiftc)
+# Demeter Shell in a macOS window (needs Xcode's command-line tools for swiftc)
 tools/host/run.sh
 
-# cultivar Shell in a Linux preview VM (QEMU; see docs/VM.md for the two small downloads)
+# Demeter Shell in a Linux preview VM (QEMU; see docs/VM.md for the two small downloads)
 tools/vm/build.sh --download && tools/vm/run-qemu.sh
 ```
 
@@ -71,5 +72,5 @@ MIT. See [LICENSE](LICENSE).
 
 ## Name and trademarks
 
-"cultivarOS" and "cultivar Shell" are names of this project. It is not affiliated with Apple Inc.
+"Demeter" and "Demeter Shell" are names of this project. It is not affiliated with Apple Inc.
 Names such as Apple, macOS and Darwin are trademarks of their owners; see [NOTICE.md](NOTICE.md).

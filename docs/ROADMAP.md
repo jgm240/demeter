@@ -1,11 +1,12 @@
 # Roadmap
 
-- [x] **M0** Repo scaffold, Darwin source manifest
-- [x] **M1** Installer stage 1 with dry-run planner and simulation
-- [x] **M2** cultivar Shell prototype (headless), starter apps, bundle format and tool
-- [x] **M3** cultivar Shell in a native macOS window (`tools/host/run.sh`), see HOST.md
-- [x] **M3.5** Linux preview VM, Settings, themes, 3D wallpapers, window animations
-- [ ] **M4** Payload builder: assemble the system image, manifest signing
-- [ ] **M5** Boot an cultivarOS userland on a source-built XNU (research: `boot/xnu-uefi`)
-- [ ] **M6** cultivar Shell on the real framebuffer; input via HID
-- [ ] **M7** Real fonts (proportional, Unicode) and high-DPI layout
+- [x] **M0** Repo scaffold
+- [x] **M1** Demeter Shell prototype (headless), starter apps, bundle format and tool
+- [x] **M2** Demeter Shell in a native macOS window (`tools/host/run.sh`), see HOST.md
+- [x] **M3** Linux preview VM, Settings, themes, 3D wallpapers, window animations
+- [x] **M4** Updater for the private repository, with rollback
+- [x] **M5** Rebased on Debian: installer, Debian packages, live-build recipe (written, see status)
+- [ ] **M6** Build and boot the live ISO; run the installer on a real disk and a VM; fix what breaks
+- [ ] **M7** Continuous integration and signed releases
+- [ ] **M8** Real fonts (proportional, Unicode) and high-DPI layout
+- [ ] **M9** Apps as separate processes (crash isolation, third-party apps)

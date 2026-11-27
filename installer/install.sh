@@ -1,11 +1,9 @@
 #!/bin/sh
-# cultivarOS bootstrap, modelled on Asahi's `curl | sh` installer.
-# This copy runs from a local checkout. A hosted version would first download
-# and checksum-verify a release tarball (set CULTIVAROS_INSTALLER_BASE) before running it.
-# All arguments are forwarded, e.g.:  ./install.sh --simulate
+# Demeter installer launcher. Arguments are forwarded, e.g.:  sudo ./install.sh --disk /dev/sda --execute
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-if [ "$(uname -s)" != "Darwin" ]; then
-  echo "cultivarOS installs from macOS." >&2; exit 2
+if [ "$(uname -s)" != "Linux" ]; then
+  echo "The Demeter installer runs from the Demeter live system (Linux). Use --simulate to try it." >&2
+  case " $* " in *" --simulate "*) ;; *) exit 2 ;; esac
 fi
-exec /usr/bin/python3 "$here/cultivaros_installer" "$@"
+exec python3 "$here/demeter_installer" "$@"

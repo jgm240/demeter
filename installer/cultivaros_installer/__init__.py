@@ -1,1 +1,0 @@
-"""cultivarOS installer."""
