@@ -33,253 +33,270 @@ fn polar(cx: f32, cy: f32, len: f32, deg: f32) -> (f32, f32) {
     (cx + len * a.sin(), cy - len * a.cos())
 }
 
-const WHITE: C = Color::rgb(255, 255, 255);
 const INK: C = Color::rgb(30, 38, 32);
 
-/// (top, bottom) tile colours per app.
-fn palette(id: &str) -> Option<(C, C)> {
+/// Warm paper white for glyphs, and the one accent every icon shares.
+const CREAM: C = Color::rgb(245, 238, 222);
+const GOLD: C = Color::rgb(226, 172, 58);
+
+/// The tile colour per app: muted, earthy and flat (olive, clay, slate, lapis, plum, ...).
+fn palette(id: &str) -> Option<C> {
     Some(match id {
-        "grove" => (C::rgb(102, 187, 106), C::rgb(46, 125, 50)),
-        "sprout" => (C::rgb(174, 213, 129), C::rgb(104, 159, 56)),
-        "stem" => (C::rgb(69, 90, 100), C::rgb(20, 28, 32)),
-        "tasks" => (C::rgb(77, 182, 172), C::rgb(0, 121, 107)),
-        "petal" => (C::rgb(255, 171, 145), C::rgb(239, 83, 80)),
-        "calc" => (C::rgb(144, 164, 174), C::rgb(69, 90, 100)),
-        "clock" => (C::rgb(129, 212, 250), C::rgb(2, 136, 209)),
-        "about" => (C::rgb(102, 187, 106), C::rgb(27, 94, 32)),
-        "app_grid" => (C::rgb(140, 120, 245), C::rgb(70, 48, 170)),
-        "settings" => (C::rgb(255, 188, 84), C::rgb(236, 104, 0)),
-        "roots" => (C::rgb(124, 179, 66), C::rgb(51, 105, 30)),
-        "disks" => (C::rgb(120, 144, 156), C::rgb(55, 71, 79)),
-        "logs" => (C::rgb(141, 110, 99), C::rgb(78, 52, 46)),
-        "calendar" => (C::rgb(239, 154, 154), C::rgb(198, 40, 40)),
-        "timer" => (C::rgb(255, 213, 79), C::rgb(245, 124, 0)),
-        "welcome" => (C::rgb(129, 212, 250), C::rgb(1, 87, 155)),
-        "nursery" => (C::rgb(165, 214, 167), C::rgb(46, 125, 50)),
-        "gallery" => (C::rgb(179, 157, 219), C::rgb(81, 45, 168)),
-        "pack" => (C::rgb(188, 170, 164), C::rgb(93, 64, 55)),
-        "capture" => (C::rgb(244, 143, 177), C::rgb(173, 20, 87)),
-        "sweep" => (C::rgb(144, 202, 249), C::rgb(21, 101, 192)),
-        "snake" => (C::rgb(174, 213, 129), C::rgb(27, 94, 32)),
-        "installer" => (C::rgb(128, 222, 234), C::rgb(0, 96, 100)),
-        "news" => (C::rgb(159, 168, 218), C::rgb(40, 53, 147)),
-        "weather" => (C::rgb(129, 212, 250), C::rgb(2, 119, 189)),
+        "grove" => C::rgb(92, 112, 64),
+        "sprout" => C::rgb(158, 132, 52),
+        "stem" => C::rgb(46, 52, 50),
+        "tasks" => C::rgb(60, 108, 100),
+        "petal" => C::rgb(176, 84, 76),
+        "calc" => C::rgb(52, 82, 128),
+        "clock" => C::rgb(68, 84, 100),
+        "about" => C::rgb(40, 88, 52),
+        "app_grid" => C::rgb(82, 76, 120),
+        "settings" => C::rgb(128, 92, 70),
+        "roots" => C::rgb(148, 92, 56),
+        "disks" => C::rgb(96, 104, 108),
+        "logs" => C::rgb(102, 78, 62),
+        "calendar" => C::rgb(128, 50, 58),
+        "timer" => C::rgb(196, 134, 40),
+        "welcome" => C::rgb(70, 110, 72),
+        "nursery" => C::rgb(84, 128, 72),
+        "gallery" => C::rgb(104, 70, 100),
+        "pack" => C::rgb(150, 104, 76),
+        "capture" => C::rgb(144, 64, 92),
+        "sweep" => C::rgb(56, 100, 124),
+        "snake" => C::rgb(104, 128, 48),
+        "installer" => C::rgb(46, 104, 112),
+        "news" => C::rgb(50, 64, 110),
+        "weather" => C::rgb(70, 120, 150),
         _ => return None,
     })
 }
 
 fn glyph(id: &str, c: &mut Canvas, k: f32) {
+    let deep = palette(id).unwrap_or(INK);
+    let dark = C::rgb(deep.r / 2, deep.g / 2, deep.b / 2);
     match id {
         "grove" => {
-            rr(c, k, 18.0, 24.0, 28.0, 18.0, 5.0, C::rgb(200, 230, 201)); // tab
-            rr(c, k, 14.0, 34.0, 72.0, 48.0, 8.0, C::rgb(200, 230, 201)); // back
-            rr(c, k, 14.0, 46.0, 72.0, 36.0, 8.0, WHITE); // front
+            rr(c, k, 18.0, 24.0, 28.0, 18.0, 5.0, C::rgba(245, 238, 222, 170)); // tab
+            rr(c, k, 14.0, 34.0, 72.0, 48.0, 8.0, C::rgba(245, 238, 222, 170)); // back
+            rr(c, k, 14.0, 46.0, 72.0, 36.0, 8.0, CREAM); // front
+            rr(c, k, 24.0, 58.0, 20.0, 5.0, 2.5, GOLD);
         }
         "sprout" => {
-            rr(c, k, 24.0, 14.0, 52.0, 72.0, 7.0, WHITE);
+            rr(c, k, 24.0, 14.0, 52.0, 72.0, 7.0, CREAM);
             for (i, w) in [34.0, 34.0, 34.0, 20.0].iter().enumerate() {
-                rr(c, k, 33.0, 27.0 + i as f32 * 11.0, *w, 5.0, 2.5, C::rgb(139, 180, 96));
+                rr(c, k, 33.0, 27.0 + i as f32 * 11.0, *w, 5.0, 2.5, deep);
             }
-            c.ellipse(p(k, 66.0), p(k, 76.0), p(k, 9.0), p(k, 4.5), -0.7, C::rgb(76, 175, 80));
-            ln(c, k, 60.0, 80.0, 68.0, 73.0, 1.6, C::rgb(46, 125, 50));
+            c.ellipse(p(k, 66.0), p(k, 76.0), p(k, 10.0), p(k, 5.0), -0.7, GOLD);
         }
         "stem" => {
-            rr(c, k, 10.0, 20.0, 80.0, 60.0, 8.0, C::rgb(16, 22, 18));
-            for (i, col) in [C::rgb(236, 95, 86), C::rgb(245, 191, 79), C::rgb(98, 197, 84)].iter().enumerate() {
-                ci(c, k, 20.0 + i as f32 * 8.0, 29.0, 2.6, *col);
-            }
-            ln(c, k, 25.0, 46.0, 38.0, 56.0, 5.5, C::rgb(129, 199, 132));
-            ln(c, k, 38.0, 56.0, 25.0, 66.0, 5.5, C::rgb(129, 199, 132));
-            rr(c, k, 46.0, 63.0, 24.0, 5.5, 2.5, WHITE);
+            rr(c, k, 10.0, 20.0, 80.0, 60.0, 8.0, CREAM);
+            rr(c, k, 14.0, 24.0, 72.0, 52.0, 5.0, C::rgb(24, 28, 27));
+            ln(c, k, 25.0, 40.0, 38.0, 50.0, 5.5, GOLD);
+            ln(c, k, 38.0, 50.0, 25.0, 60.0, 5.5, GOLD);
+            rr(c, k, 46.0, 57.0, 24.0, 5.5, 2.5, CREAM);
         }
         "tasks" => {
             for (i, y) in [30.0, 50.0, 70.0].iter().enumerate() {
-                ci(c, k, 28.0, *y, 8.0, WHITE);
+                ci(c, k, 28.0, *y, 8.0, CREAM);
+                ci(c, k, 28.0, *y, 5.0, deep);
                 if i == 0 {
-                    ln(c, k, 23.5, *y, 27.0, *y + 4.0, 3.0, C::rgb(0, 121, 107));
-                    ln(c, k, 27.0, *y + 4.0, 33.0, *y - 4.0, 3.0, C::rgb(0, 121, 107));
-                } else {
-                    ci(c, k, 28.0, *y, 5.2, C::rgb(20, 146, 133));
+                    ln(c, k, 23.5, *y, 27.0, *y + 4.0, 3.2, GOLD);
+                    ln(c, k, 27.0, *y + 4.0, 33.0, *y - 5.0, 3.2, GOLD);
                 }
-                rr(c, k, 43.0, *y - 3.5, if i == 0 { 38.0 } else { 34.0 - i as f32 * 4.0 }, 7.0, 3.5, C::rgba(255, 255, 255, if i == 0 { 150 } else { 240 }));
+                rr(c, k, 43.0, *y - 3.5, 38.0 - i as f32 * 6.0, 7.0, 3.5, if i == 0 { C::rgba(245, 238, 222, 130) } else { CREAM });
             }
         }
         "petal" => {
             for i in 0..5 {
                 let (x, y) = polar(50.0, 50.0, 23.0, i as f32 * 72.0);
-                ci(c, k, x, y, 15.5, WHITE);
+                ci(c, k, x, y, 15.5, CREAM);
             }
-            ci(c, k, 50.0, 50.0, 11.5, C::rgb(255, 213, 79));
+            ci(c, k, 50.0, 50.0, 11.5, GOLD);
         }
         "calc" => {
-            rr(c, k, 22.0, 10.0, 56.0, 80.0, 9.0, C::rgb(236, 240, 236));
-            rr(c, k, 28.0, 17.0, 44.0, 18.0, 4.0, C::rgb(38, 50, 56));
-            rr(c, k, 52.0, 23.0, 14.0, 4.0, 2.0, C::rgb(129, 199, 132));
-            for j in 0..3 {
-                for i in 0..3 {
-                    let col = if i == 2 && j == 2 { C::rgb(76, 175, 80) } else { C::rgb(176, 190, 197) };
-                    rr(c, k, 28.5 + i as f32 * 15.0, 42.0 + j as f32 * 15.0, 12.0, 10.5, 3.0, col);
+            // an abacus: a frame, three rods and beads pushed to either side
+            rr(c, k, 14.0, 20.0, 72.0, 60.0, 8.0, CREAM);
+            rr(c, k, 19.0, 25.0, 62.0, 50.0, 4.0, deep);
+            for (j, (left, total)) in [(3usize, 5usize), (2, 5), (4, 5)].iter().enumerate() {
+                let y = 34.0 + j as f32 * 16.0;
+                ln(c, k, 19.0, y, 81.0, y, 1.6, C::rgba(245, 238, 222, 120));
+                for b in 0..*total {
+                    let x = if b < *left { 28.0 + b as f32 * 9.5 } else { 72.0 - (*total - 1 - b) as f32 * 9.5 };
+                    ci(c, k, x, y, 4.6, if (j + b) % 4 == 0 { GOLD } else { CREAM });
                 }
             }
         }
         "clock" => {
-            ci(c, k, 50.0, 50.0, 38.0, WHITE);
-            ci(c, k, 50.0, 50.0, 34.0, C::rgb(247, 250, 247));
+            // a sundial: a dial with hour marks and a slanted shadow
+            ci(c, k, 50.0, 50.0, 38.0, CREAM);
+            ci(c, k, 50.0, 50.0, 33.0, deep);
             for i in 0..12 {
-                let (x0, y0) = polar(50.0, 50.0, 28.0, i as f32 * 30.0);
-                let (x1, y1) = polar(50.0, 50.0, 32.0, i as f32 * 30.0);
-                ln(c, k, x0, y0, x1, y1, if i % 3 == 0 { 2.6 } else { 1.4 }, INK);
+                let (x0, y0) = polar(50.0, 50.0, 26.0, i as f32 * 30.0);
+                let (x1, y1) = polar(50.0, 50.0, 30.0, i as f32 * 30.0);
+                ln(c, k, x0, y0, x1, y1, if i % 3 == 0 { 2.8 } else { 1.5 }, CREAM);
             }
-            let (hx, hy) = polar(50.0, 50.0, 20.0, 305.0); // 10:10
-            let (mx, my) = polar(50.0, 50.0, 28.0, 60.0);
-            ln(c, k, 50.0, 50.0, hx, hy, 4.6, INK);
-            ln(c, k, 50.0, 50.0, mx, my, 3.4, INK);
-            ci(c, k, 50.0, 50.0, 3.4, C::rgb(46, 125, 50));
+            ln(c, k, 50.0, 56.0, 63.0, 38.0, 6.0, GOLD); // shadow
+            ln(c, k, 50.0, 58.0, 50.0, 28.0, 5.0, CREAM); // gnomon
+            ci(c, k, 50.0, 58.0, 4.0, CREAM);
         }
         "about" => crate::logo::draw_mark_on_grid(c, k, 0.66),
         "settings" => {
-            // three sliders: tracks with round knobs
-            for (i, (y, knob)) in [(30.0, 64.0), (50.0, 36.0), (70.0, 56.0)].iter().enumerate() {
-                let _ = i;
-                rr(c, k, 20.0, y - 3.5, 60.0, 7.0, 3.5, C::rgba(255, 255, 255, 120));
-                ci(c, k, *knob, *y, 9.5, WHITE);
-                ci(c, k, *knob, *y, 3.8, C::rgb(240, 130, 20));
+            // a cog
+            for i in 0..8 {
+                let (x0, y0) = polar(50.0, 50.0, 24.0, i as f32 * 45.0);
+                let (x1, y1) = polar(50.0, 50.0, 35.0, i as f32 * 45.0);
+                ln(c, k, x0, y0, x1, y1, 11.0, CREAM);
             }
+            ci(c, k, 50.0, 50.0, 28.0, CREAM);
+            ci(c, k, 50.0, 50.0, 12.0, deep);
+            ci(c, k, 50.0, 50.0, 5.0, GOLD);
         }
         "roots" => {
             for (i, h) in [28.0f32, 44.0, 60.0].iter().enumerate() {
-                rr(c, k, 24.0 + i as f32 * 20.0, 76.0 - h, 14.0, *h, 4.0, WHITE);
+                rr(c, k, 24.0 + i as f32 * 20.0, 76.0 - h, 14.0, *h, 4.0, CREAM);
             }
-            rr(c, k, 18.0, 78.0, 64.0, 5.0, 2.5, C::rgba(255, 255, 255, 150));
+            rr(c, k, 18.0, 79.0, 64.0, 5.0, 2.5, GOLD);
         }
         "disks" => {
-            rr(c, k, 24.0, 30.0, 52.0, 40.0, 10.0, WHITE);
-            ci(c, k, 66.0, 56.0, 4.0, C::rgb(55, 71, 79));
-            rr(c, k, 32.0, 52.0, 20.0, 4.0, 2.0, C::rgba(55, 71, 79, 160));
-            rr(c, k, 32.0, 60.0, 14.0, 4.0, 2.0, C::rgba(55, 71, 79, 160));
+            rr(c, k, 22.0, 30.0, 56.0, 40.0, 10.0, CREAM);
+            ci(c, k, 67.0, 56.0, 4.0, GOLD);
+            rr(c, k, 30.0, 52.0, 22.0, 4.5, 2.2, deep);
+            rr(c, k, 30.0, 60.0, 15.0, 4.5, 2.2, deep);
         }
         "logs" => {
             for (i, w) in [52.0f32, 40.0, 56.0, 34.0].iter().enumerate() {
-                rr(c, k, 24.0, 28.0 + i as f32 * 14.0, *w, 7.0, 3.5, if i == 2 { C::rgb(255, 224, 130) } else { WHITE });
+                rr(c, k, 24.0, 28.0 + i as f32 * 14.0, *w, 7.0, 3.5, if i == 2 { GOLD } else { CREAM });
             }
         }
         "calendar" => {
-            rr(c, k, 22.0, 26.0, 56.0, 52.0, 9.0, WHITE);
-            rr(c, k, 22.0, 26.0, 56.0, 14.0, 7.0, C::rgb(255, 205, 210));
+            rr(c, k, 22.0, 26.0, 56.0, 52.0, 8.0, CREAM);
+            rr(c, k, 22.0, 26.0, 56.0, 15.0, 7.0, GOLD);
+            rr(c, k, 22.0, 34.0, 56.0, 7.0, 0.0, GOLD);
+            rr(c, k, 34.0, 20.0, 5.0, 12.0, 2.5, CREAM);
+            rr(c, k, 61.0, 20.0, 5.0, 12.0, 2.5, CREAM);
             for i in 0..6 {
-                ci(c, k, 34.0 + (i % 3) as f32 * 16.0, 54.0 + (i / 3) as f32 * 14.0, 3.6, if i == 4 { C::rgb(198, 40, 40) } else { C::rgb(158, 158, 158) });
+                ci(c, k, 34.0 + (i % 3) as f32 * 16.0, 55.0 + (i / 3) as f32 * 13.0, 3.6, if i == 4 { deep } else { C::rgba(60, 50, 40, 90) });
             }
         }
         "timer" => {
-            ci(c, k, 50.0, 56.0, 28.0, WHITE);
-            ci(c, k, 50.0, 56.0, 23.0, C::rgb(255, 243, 224));
-            ln(c, k, 50.0, 56.0, 50.0, 40.0, 4.0, C::rgb(230, 81, 0));
-            ln(c, k, 50.0, 56.0, 62.0, 62.0, 3.0, C::rgb(230, 81, 0));
-            rr(c, k, 44.0, 20.0, 12.0, 7.0, 3.0, WHITE);
+            ci(c, k, 50.0, 56.0, 29.0, CREAM);
+            ci(c, k, 50.0, 56.0, 24.0, deep);
+            ln(c, k, 50.0, 56.0, 50.0, 38.0, 4.2, CREAM);
+            ln(c, k, 50.0, 56.0, 63.0, 63.0, 3.4, GOLD);
+            rr(c, k, 43.0, 17.0, 14.0, 7.0, 3.0, CREAM);
+            ln(c, k, 50.0, 24.0, 50.0, 28.0, 4.0, CREAM);
         }
         "welcome" => {
-            ci(c, k, 50.0, 50.0, 14.0, WHITE);
-            for i in 0..8 {
-                let (x0, y0) = polar(50.0, 50.0, 22.0, i as f32 * 45.0);
-                let (x1, y1) = polar(50.0, 50.0, 32.0, i as f32 * 45.0);
-                ln(c, k, x0, y0, x1, y1, 5.0, WHITE);
+            // a laurel wreath
+            for i in 0..12 {
+                if i == 6 {
+                    continue;
+                }
+                let th = i as f32 * 30.0;
+                let (x, y) = polar(50.0, 50.0, 29.0, th);
+                c.ellipse(p(k, x), p(k, y), p(k, 10.0), p(k, 5.0), th.to_radians(), CREAM);
             }
+            ci(c, k, 50.0, 50.0, 9.0, GOLD);
         }
         "nursery" => {
-            rr(c, k, 32.0, 56.0, 36.0, 24.0, 6.0, WHITE);
-            rr(c, k, 28.0, 52.0, 44.0, 8.0, 4.0, C::rgb(200, 230, 201));
-            ln(c, k, 50.0, 52.0, 50.0, 34.0, 4.0, WHITE);
-            ci(c, k, 40.0, 32.0, 9.0, WHITE);
-            ci(c, k, 60.0, 28.0, 9.0, C::rgb(255, 224, 130));
+            rr(c, k, 32.0, 56.0, 36.0, 24.0, 6.0, CREAM);
+            rr(c, k, 27.0, 51.0, 46.0, 9.0, 4.0, C::rgba(245, 238, 222, 200));
+            ln(c, k, 50.0, 52.0, 50.0, 34.0, 4.0, CREAM);
+            c.ellipse(p(k, 39.0), p(k, 34.0), p(k, 11.0), p(k, 6.0), -0.5, CREAM);
+            c.ellipse(p(k, 61.0), p(k, 28.0), p(k, 11.0), p(k, 6.0), 0.5, GOLD);
         }
         "gallery" => {
-            rr(c, k, 20.0, 26.0, 60.0, 48.0, 8.0, WHITE);
-            ci(c, k, 38.0, 42.0, 6.0, C::rgb(255, 193, 7));
-            ln(c, k, 26.0, 68.0, 44.0, 52.0, 6.0, C::rgb(149, 117, 205));
-            ln(c, k, 44.0, 52.0, 60.0, 66.0, 6.0, C::rgb(149, 117, 205));
-            ln(c, k, 56.0, 62.0, 72.0, 50.0, 6.0, C::rgb(179, 157, 219));
+            rr(c, k, 18.0, 24.0, 64.0, 52.0, 8.0, CREAM);
+            ci(c, k, 36.0, 40.0, 6.5, GOLD);
+            ln(c, k, 24.0, 68.0, 42.0, 50.0, 6.5, deep);
+            ln(c, k, 42.0, 50.0, 58.0, 66.0, 6.5, deep);
+            ln(c, k, 54.0, 62.0, 72.0, 48.0, 6.5, C::rgba(104, 70, 100, 170));
         }
         "pack" => {
-            rr(c, k, 24.0, 28.0, 52.0, 48.0, 8.0, WHITE);
+            rr(c, k, 24.0, 26.0, 52.0, 52.0, 8.0, CREAM);
             for i in 0..5 {
-                rr(c, k, 46.0, 30.0 + i as f32 * 9.0, 8.0, 4.0, 1.0, if i % 2 == 0 { C::rgb(121, 85, 72) } else { C::rgb(188, 170, 164) });
+                rr(c, k, 46.0, 28.0 + i as f32 * 9.0, 8.0, 4.0, 1.0, if i % 2 == 0 { deep } else { C::rgba(150, 104, 76, 120) });
             }
-            rr(c, k, 44.0, 70.0, 12.0, 10.0, 3.0, C::rgb(121, 85, 72));
+            rr(c, k, 43.0, 70.0, 14.0, 10.0, 3.0, GOLD);
         }
         "capture" => {
             for (sx, sy) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
                 let (cx, cy) = (50.0 + sx * 26.0, 50.0 + sy * 22.0);
-                ln(c, k, cx, cy, cx - sx * 14.0, cy, 5.0, WHITE);
-                ln(c, k, cx, cy, cx, cy - sy * 14.0, 5.0, WHITE);
+                ln(c, k, cx, cy, cx - sx * 14.0, cy, 5.0, CREAM);
+                ln(c, k, cx, cy, cx, cy - sy * 14.0, 5.0, CREAM);
             }
-            ci(c, k, 50.0, 50.0, 9.0, WHITE);
+            ci(c, k, 50.0, 50.0, 9.0, GOLD);
         }
         "sweep" => {
-            ci(c, k, 50.0, 50.0, 17.0, WHITE);
+            ci(c, k, 50.0, 50.0, 17.0, CREAM);
             for i in 0..8 {
                 let (x0, y0) = polar(50.0, 50.0, 14.0, i as f32 * 45.0);
                 let (x1, y1) = polar(50.0, 50.0, 28.0, i as f32 * 45.0);
-                ln(c, k, x0, y0, x1, y1, 5.0, WHITE);
+                ln(c, k, x0, y0, x1, y1, 5.0, CREAM);
             }
-            ci(c, k, 44.0, 44.0, 4.0, C::rgb(21, 101, 192));
+            ci(c, k, 44.0, 44.0, 4.5, GOLD);
         }
         "snake" => {
             let pts = [(24.0f32, 66.0f32), (42.0, 66.0), (42.0, 46.0), (62.0, 46.0), (62.0, 30.0)];
             for w in pts.windows(2) {
-                ln(c, k, w[0].0, w[0].1, w[1].0, w[1].1, 11.0, WHITE);
+                ln(c, k, w[0].0, w[0].1, w[1].0, w[1].1, 11.0, CREAM);
             }
-            ci(c, k, 62.0, 28.0, 9.0, WHITE);
-            ci(c, k, 66.0, 26.0, 2.5, C::rgb(27, 94, 32));
-            ci(c, k, 24.0, 66.0, 5.0, C::rgb(255, 255, 255));
+            ci(c, k, 62.0, 28.0, 9.0, CREAM);
+            ci(c, k, 66.0, 26.0, 2.6, dark);
+            ln(c, k, 62.0, 19.0, 62.0, 12.0, 2.4, GOLD);
+            ci(c, k, 24.0, 66.0, 5.5, CREAM);
         }
         "news" => {
-            rr(c, k, 22.0, 24.0, 56.0, 52.0, 7.0, WHITE);
-            rr(c, k, 30.0, 32.0, 40.0, 10.0, 3.0, C::rgb(40, 53, 147));
+            rr(c, k, 20.0, 22.0, 60.0, 56.0, 7.0, CREAM);
+            rr(c, k, 27.0, 29.0, 46.0, 11.0, 3.0, deep);
+            rr(c, k, 27.0, 46.0, 18.0, 18.0, 3.0, GOLD);
             for i in 0..3 {
-                ln(c, k, 30.0, 52.0 + i as f32 * 8.0, 70.0, 52.0 + i as f32 * 8.0, 3.5, C::rgb(159, 168, 218));
+                ln(c, k, 51.0, 49.0 + i as f32 * 6.0, 73.0, 49.0 + i as f32 * 6.0, 3.0, deep);
             }
+            ln(c, k, 27.0, 70.0, 73.0, 70.0, 3.0, C::rgba(50, 64, 110, 130));
         }
         "weather" => {
-            ci(c, k, 40.0, 38.0, 13.0, C::rgb(255, 213, 79));
+            ci(c, k, 38.0, 38.0, 13.0, GOLD);
             for i in 0..8 {
-                let (x0, y0) = polar(40.0, 38.0, 18.0, i as f32 * 45.0);
-                let (x1, y1) = polar(40.0, 38.0, 24.0, i as f32 * 45.0);
-                ln(c, k, x0, y0, x1, y1, 4.0, C::rgb(255, 213, 79));
+                let (x0, y0) = polar(38.0, 38.0, 18.0, i as f32 * 45.0);
+                let (x1, y1) = polar(38.0, 38.0, 24.0, i as f32 * 45.0);
+                ln(c, k, x0, y0, x1, y1, 4.0, GOLD);
             }
-            ci(c, k, 44.0, 64.0, 13.0, WHITE);
-            ci(c, k, 60.0, 58.0, 17.0, WHITE);
-            ci(c, k, 74.0, 66.0, 11.0, WHITE);
-            rr(c, k, 32.0, 62.0, 52.0, 15.0, 7.0, WHITE);
+            ci(c, k, 44.0, 64.0, 13.0, CREAM);
+            ci(c, k, 60.0, 58.0, 17.0, CREAM);
+            ci(c, k, 74.0, 66.0, 11.0, CREAM);
+            rr(c, k, 32.0, 62.0, 52.0, 15.0, 7.0, CREAM);
         }
         "installer" => {
-            ln(c, k, 50.0, 24.0, 50.0, 58.0, 8.0, WHITE);
-            ln(c, k, 34.0, 44.0, 50.0, 60.0, 8.0, WHITE);
-            ln(c, k, 66.0, 44.0, 50.0, 60.0, 8.0, WHITE);
-            rr(c, k, 26.0, 70.0, 48.0, 8.0, 4.0, WHITE);
+            ln(c, k, 50.0, 22.0, 50.0, 56.0, 8.0, CREAM);
+            ln(c, k, 34.0, 42.0, 50.0, 58.0, 8.0, CREAM);
+            ln(c, k, 66.0, 42.0, 50.0, 58.0, 8.0, CREAM);
+            rr(c, k, 26.0, 70.0, 48.0, 8.0, 4.0, GOLD);
         }
         "app_grid" => {
             // a 3x3 grid of dots (centre one larger)
             for i in 0..9 {
                 let (x, y) = (30.0 + (i % 3) as f32 * 20.0, 30.0 + (i / 3) as f32 * 20.0);
-                ci(c, k, x, y, if i == 4 { 8.5 } else { 6.2 }, WHITE);
+                ci(c, k, x, y, if i == 4 { 8.5 } else { 6.2 }, if i == 4 { GOLD } else { CREAM });
             }
         }
         _ => {}
     }
 }
 
-/// Square app icon (rounded tile with a glyph) at `size` px; `None` for unknown ids.
+/// Square app icon (a flat enamel-style tile with a thin inset ring and a cream glyph) at `size`
+/// px; `None` for unknown ids.
 pub fn app_icon(id: &str, size: u32) -> Option<Canvas> {
-    let (top, bot) = palette(id)?;
+    let tile = palette(id)?;
+    let paper = tile.luma() > 200.0; // light tiles get a dark ring
     Some(render(size, |c, k| {
-        c.gradient_v(top, bot);
-        let half = c.h as i32 / 2;
-        for y in 0..half {
-            let a = (22.0 * (1.0 - y as f32 / half as f32)) as u8; // fades out, no hard edge
-            c.fill_rect(Rect::new(0, y, c.w as i32, 1), C::rgba(255, 255, 255, a));
-        }
+        c.fill(tile);
+        // a hairline ring just inside the edge
+        let ring = if paper { C::rgba(60, 50, 30, 60) } else { C::rgba(245, 238, 222, 48) };
+        rr(c, k, 4.5, 4.5, 91.0, 91.0, 16.5, ring);
+        rr(c, k, 6.0, 6.0, 88.0, 88.0, 15.0, tile);
         glyph(id, c, k);
-        c.erase_outside_rrect(p(k, 22.5));
+        c.erase_outside_rrect(p(k, 19.0));
     }))
 }
 
@@ -350,29 +367,44 @@ mod tests {
     }
 
     #[test]
-    fn settings_icon_shows_sliders_not_a_gear() {
+    fn settings_icon_is_a_cog_on_a_clay_tile() {
         let i = app_icon("settings", 128).unwrap();
         assert_eq!(i.get(0, 0).unwrap().a, 0);
-        let white = |x, y| i.get(x, y).map_or(false, |p| p.b > 200 && p.r > 240);
-        assert!(white(87, 38), "ring of the first knob (64,30) + 9 units");
-        let hub = i.get(82, 38).unwrap();
-        assert!(hub.b < 120, "knob hub shows the tile colour: {:?}", hub);
-        assert!(!white(64, 64 + 40), "nothing where a gear tooth used to stick out");
-        let orange = i.get(10, 100).unwrap();
-        assert!(orange.r > 200 && orange.b < 140, "tile is orange, not grey: {:?}", orange);
+        let cream = |x, y| i.get(x, y).map_or(false, |p| p.r > 230 && p.g > 220 && p.b > 200);
+        assert!(cream(64 + 30, 64), "the cog's body");
+        assert!(!cream(64, 64 - 8), "a hole in the middle of the cog");
+        let hub = i.get(64, 64).unwrap();
+        assert!(hub.r > 200 && hub.b < 120, "gold hub: {:?}", hub);
+        let tile = i.get(12, 100).unwrap();
+        assert!(tile.r > tile.b && tile.r < 180, "muted clay tile, not a bright one: {:?}", tile);
     }
 
     #[test]
-    fn app_grid_icon_is_a_dot_grid_on_a_purple_tile() {
+    fn tiles_are_flat_and_muted_not_glossy_rainbow() {
+        for id in IDS {
+            let i = app_icon(id, 128).unwrap();
+            // the tile corner area is one flat colour (no gradient, no highlight)
+            let (a, b) = (i.get(9, 40).unwrap(), i.get(9, 100).unwrap());
+            if b.a == 255 && a.a == 255 {
+                let d = (a.r as i32 - b.r as i32).abs() + (a.g as i32 - b.g as i32).abs() + (a.b as i32 - b.b as i32).abs();
+                assert!(d < 12, "{} has a gradient: {:?} vs {:?}", id, a, b);
+            }
+            // muted: no tile is a fully saturated colour
+            let t = palette(id).unwrap();
+            let (mx, mn) = (t.r.max(t.g).max(t.b) as i32, t.r.min(t.g).min(t.b) as i32);
+            assert!(mx - mn < 130, "{} is too saturated", id);
+        }
+    }
+
+    #[test]
+    fn app_grid_icon_is_a_dot_grid_with_one_gold_dot() {
         let i = app_icon("app_grid", 128).unwrap();
         assert_eq!(i.get(0, 0).unwrap().a, 0);
         assert_eq!(i.get(64, 4).unwrap().a, 255);
-        let tile = i.get(8, 64).unwrap();
-        assert!(tile.b > tile.g && tile.r > tile.g, "violet tile: {:?}", tile);
-        assert!(i.get(64, 64).unwrap().g > 240, "centre dot is white");
-        assert!(i.get(38, 38).unwrap().g > 240, "corner dot is white");
-        let colourful = i.pixels_where(|p| p.g > 200 && (p.r < 150 || p.b < 150));
-        assert_eq!(colourful, 0, "no rainbow squares: it is monochrome dots");
+        let gold = i.get(64, 64).unwrap();
+        assert!(gold.r > 200 && gold.b < 100, "centre dot is gold: {:?}", gold);
+        let corner = i.get(38, 38).unwrap();
+        assert!(corner.r > 230 && corner.g > 220, "corner dot is cream: {:?}", corner);
     }
 
     #[test]
@@ -380,8 +412,7 @@ mod tests {
         // the centre must differ from a plain gradient tile for every app
         for id in IDS {
             let with = app_icon(id, 64).unwrap();
-            let (top, bot) = palette(id).unwrap();
-            let plain = top.lerp(bot, 0.5);
+            let plain = palette(id).unwrap();
             let dist = |q: &[u8]| (q[0] as i32 - plain.r as i32).abs() + (q[1] as i32 - plain.g as i32).abs() + (q[2] as i32 - plain.b as i32).abs();
             let px = with.px.chunks(4).filter(|q| q[3] == 255 && dist(q) > 60).count();
             assert!(px > 100, "{} looks empty ({} distinct px)", id, px);

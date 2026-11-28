@@ -167,7 +167,7 @@ pub fn tile(size: u32) -> Canvas {
 /// About icon so that it matches the logo exactly).
 pub fn draw_mark_on_grid(c: &mut Canvas, k: f32, scale: f32) {
     let off = 50.0 * (1.0 - scale);
-    draw_mark(c, Pl { ox: off * k, oy: off * k, k: k * scale }, Scheme::Mono(C::rgb(255, 255, 255)));
+    draw_mark(c, Pl { ox: off * k, oy: off * k, k: k * scale }, Scheme::Mono(C::rgb(245, 238, 222)));
 }
 
 /// The mark as an SVG file (vector master; matches the raster drawing).
