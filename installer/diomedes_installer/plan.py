@@ -88,7 +88,7 @@ class Step:
 
 def os_release(o):
     return ('PRETTY_NAME="DiomedesOS 0.1 (based on Debian)"\nNAME="DiomedesOS"\nVERSION_ID="0.1"\nVERSION="0.1"\n'
-            'ID=diomedesos\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/demeter"\n'
+            'ID=diomedesos\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/diomedesos"\n'
             'VERSION_CODENAME=%s\nDEBIAN_CODENAME=%s\n' % (o.suite, o.suite))
 
 

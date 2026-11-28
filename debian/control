@@ -5,8 +5,8 @@ Maintainer: DiomedesOS contributors <321679631+jgm240@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13), cargo, rustc (>= 1.80), python3
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
-Homepage: https://github.com/jgm240/demeter
-Vcs-Git: https://github.com/jgm240/demeter.git
+Homepage: https://github.com/jgm240/diomedesos
+Vcs-Git: https://github.com/jgm240/diomedesos.git
 
 Package: diomedes-shell
 Architecture: any

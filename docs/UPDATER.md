@@ -13,7 +13,7 @@ updater/update.sh status         # who you are signed in as, what is installed
 
 Common options: `--channel stable|main` (stable = latest GitHub release, main = newest commit on the
 default branch), `--dest DIR` (install folder, default `~/.diomedes/current`), `--repo owner/name`
-(default `jgm240/demeter`), `--dry-run`, `--sha256 HEX`.
+(default `jgm240/diomedesos`), `--dry-run`, `--sha256 HEX`.
 
 ## Signing in
 

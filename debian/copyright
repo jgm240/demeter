@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: DiomedesOS
-Source: https://github.com/jgm240/demeter
+Source: https://github.com/jgm240/diomedesos
 
 Files: *
 Copyright: 2026 DiomedesOS contributors
