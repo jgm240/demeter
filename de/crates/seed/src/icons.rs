@@ -37,36 +37,36 @@ const INK: C = Color::rgb(30, 38, 32);
 
 /// Warm paper white for glyphs, and the one accent every icon shares.
 const CREAM: C = Color::rgb(245, 238, 222);
-const GOLD: C = Color::rgb(226, 172, 58);
+const GOLD: C = Color::rgb(255, 196, 48);
 
-/// The tile colour per app: muted, earthy and flat (olive, clay, slate, lapis, plum, ...).
+/// The tile colour per app: bright but flat (no gradient or gloss), with earthy undertones.
 fn palette(id: &str) -> Option<C> {
     Some(match id {
-        "grove" => C::rgb(92, 112, 64),
-        "sprout" => C::rgb(158, 132, 52),
-        "stem" => C::rgb(46, 52, 50),
-        "tasks" => C::rgb(60, 108, 100),
-        "petal" => C::rgb(176, 84, 76),
-        "calc" => C::rgb(52, 82, 128),
-        "clock" => C::rgb(68, 84, 100),
-        "about" => C::rgb(40, 88, 52),
-        "app_grid" => C::rgb(82, 76, 120),
-        "settings" => C::rgb(128, 92, 70),
-        "roots" => C::rgb(148, 92, 56),
-        "disks" => C::rgb(96, 104, 108),
-        "logs" => C::rgb(102, 78, 62),
-        "calendar" => C::rgb(128, 50, 58),
-        "timer" => C::rgb(196, 134, 40),
-        "welcome" => C::rgb(70, 110, 72),
-        "nursery" => C::rgb(84, 128, 72),
-        "gallery" => C::rgb(104, 70, 100),
-        "pack" => C::rgb(150, 104, 76),
-        "capture" => C::rgb(144, 64, 92),
-        "sweep" => C::rgb(56, 100, 124),
-        "snake" => C::rgb(104, 128, 48),
-        "installer" => C::rgb(46, 104, 112),
-        "news" => C::rgb(50, 64, 110),
-        "weather" => C::rgb(70, 120, 150),
+        "grove" => C::rgb(96, 160, 72),
+        "sprout" => C::rgb(214, 170, 40),
+        "stem" => C::rgb(62, 72, 76),
+        "tasks" => C::rgb(38, 160, 140),
+        "petal" => C::rgb(232, 98, 88),
+        "calc" => C::rgb(60, 110, 200),
+        "clock" => C::rgb(76, 120, 170),
+        "about" => C::rgb(30, 130, 76),
+        "app_grid" => C::rgb(112, 96, 200),
+        "settings" => C::rgb(176, 116, 80),
+        "roots" => C::rgb(214, 120, 56),
+        "disks" => C::rgb(120, 134, 142),
+        "logs" => C::rgb(150, 104, 76),
+        "calendar" => C::rgb(206, 62, 76),
+        "timer" => C::rgb(240, 150, 30),
+        "welcome" => C::rgb(60, 160, 110),
+        "nursery" => C::rgb(110, 176, 70),
+        "gallery" => C::rgb(150, 90, 170),
+        "pack" => C::rgb(200, 130, 80),
+        "capture" => C::rgb(222, 82, 130),
+        "sweep" => C::rgb(50, 140, 190),
+        "snake" => C::rgb(150, 180, 50),
+        "installer" => C::rgb(40, 150, 160),
+        "news" => C::rgb(80, 100, 200),
+        "weather" => C::rgb(80, 160, 220),
         _ => return None,
     })
 }
@@ -86,7 +86,7 @@ fn glyph(id: &str, c: &mut Canvas, k: f32) {
             for (i, w) in [34.0, 34.0, 34.0, 20.0].iter().enumerate() {
                 rr(c, k, 33.0, 27.0 + i as f32 * 11.0, *w, 5.0, 2.5, deep);
             }
-            c.ellipse(p(k, 66.0), p(k, 76.0), p(k, 10.0), p(k, 5.0), -0.7, GOLD);
+            c.ellipse(p(k, 66.0), p(k, 76.0), p(k, 10.0), p(k, 5.0), -0.7, C::rgb(70, 130, 50));
         }
         "stem" => {
             rr(c, k, 10.0, 20.0, 80.0, 60.0, 8.0, CREAM);
@@ -182,7 +182,7 @@ fn glyph(id: &str, c: &mut Canvas, k: f32) {
             ci(c, k, 50.0, 56.0, 29.0, CREAM);
             ci(c, k, 50.0, 56.0, 24.0, deep);
             ln(c, k, 50.0, 56.0, 50.0, 38.0, 4.2, CREAM);
-            ln(c, k, 50.0, 56.0, 63.0, 63.0, 3.4, GOLD);
+            ln(c, k, 50.0, 56.0, 63.0, 63.0, 3.4, dark);
             rr(c, k, 43.0, 17.0, 14.0, 7.0, 3.0, CREAM);
             ln(c, k, 50.0, 24.0, 50.0, 28.0, 4.0, CREAM);
         }
@@ -292,7 +292,7 @@ pub fn app_icon(id: &str, size: u32) -> Option<Canvas> {
     Some(render(size, |c, k| {
         c.fill(tile);
         // a hairline ring just inside the edge
-        let ring = if paper { C::rgba(60, 50, 30, 60) } else { C::rgba(245, 238, 222, 48) };
+        let ring = if paper { C::rgba(60, 50, 30, 60) } else { C::rgba(245, 238, 222, 60) };
         rr(c, k, 4.5, 4.5, 91.0, 91.0, 16.5, ring);
         rr(c, k, 6.0, 6.0, 88.0, 88.0, 15.0, tile);
         glyph(id, c, k);
@@ -376,7 +376,7 @@ mod tests {
         let hub = i.get(64, 64).unwrap();
         assert!(hub.r > 200 && hub.b < 120, "gold hub: {:?}", hub);
         let tile = i.get(12, 100).unwrap();
-        assert!(tile.r > tile.b && tile.r < 180, "muted clay tile, not a bright one: {:?}", tile);
+        assert!(tile.r > tile.b && tile.r < 180, "clay tile, not a neon one: {:?}", tile);
     }
 
     #[test]
@@ -389,10 +389,10 @@ mod tests {
                 let d = (a.r as i32 - b.r as i32).abs() + (a.g as i32 - b.g as i32).abs() + (a.b as i32 - b.b as i32).abs();
                 assert!(d < 12, "{} has a gradient: {:?} vs {:?}", id, a, b);
             }
-            // muted: no tile is a fully saturated colour
+            // bright, but no tile is a fully saturated colour
             let t = palette(id).unwrap();
             let (mx, mn) = (t.r.max(t.g).max(t.b) as i32, t.r.min(t.g).min(t.b) as i32);
-            assert!(mx - mn < 130, "{} is too saturated", id);
+            assert!(mx - mn < 190, "{} is too saturated", id);
         }
     }
 
