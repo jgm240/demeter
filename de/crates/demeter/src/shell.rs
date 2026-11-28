@@ -1,7 +1,10 @@
 //! demeter shell: wallpaper, menu bar, window manager, dock, AppGrid, animations, notifications.
 use crate::bundle::Bundle;
 use crate::app_grid::{self, Entry, AppGrid, Outcome};
-use seed::{icons, settings, theme, App, Canvas, Color, Event, Rect, Request, Shortcut};
+use crate::lock::{self, Lock};
+use crate::panels::{self, Notice, Panel};
+use crate::search::{self, Cmd, Item, Power, Search, Snap};
+use seed::{combo, icons, localtime, settings, theme, App, Canvas, Color, Event, Rect, Request, Shortcut};
 use std::any::Any;
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -16,6 +19,9 @@ const SEP: i32 = 22; // extra space between Demeter apps and external apps in th
 const TOAST_TIME: Duration = Duration::from_millis(2500);
 const CORNER: i32 = 12;
 const LAUNCH_MS: u64 = 560;
+pub const WORKSPACES: usize = 4;
+const DOCK_DEFAULT: &str = "grove,sprout,stem,tasks,nursery,petal,calc,clock,settings";
+const DOCK_ALL_BELOW: usize = 10; // with this many Demeter apps or fewer, the dock shows all of them
 const MOVE_MS: u64 = 260;
 const LIFT: f32 = 46.0; // how far a launching icon levitates above the dock
 
@@ -75,6 +81,8 @@ struct Win {
     zoomed: bool,
     restore: (i32, i32),
     motion: Motion,
+    ws: usize,
+    snap: Option<Snap>,
 }
 
 impl Win {
@@ -104,6 +112,8 @@ pub enum Action {
     None,
     /// The user clicked a dock item that must be launched as a separate process.
     LaunchExternal(usize),
+    /// The user asked to shut down, restart or log out; the host does it.
+    Power(Power),
 }
 
 /// A launching icon drawn above everything else.
@@ -133,12 +143,22 @@ pub struct Shell {
     app_grid: Option<AppGrid>,
     toast: Option<(String, Instant)>,
     screenshot: Option<Vec<u8>>,
-    wall: Option<((String, u32, u32, bool, u32), Canvas)>, // cached wallpaper and what it was drawn for
+    wall: Option<((String, u32, u32, bool, u32, u32), Canvas)>, // cached wallpaper and what it was drawn for
     pointer: (i32, i32),
     dock_shown: bool, // fullscreen auto-hide: revealed by the bottom edge, kept while the pointer is over the dock
     epoch: Instant,
     fixed_ms: Option<u64>,
     anim_override: Option<bool>,
+    search: Option<Search>,
+    panel: Option<Panel>,
+    notices: Vec<Notice>,
+    lock: Option<Lock>,
+    ws: usize,
+    snap_preview: Option<(Snap, Rect)>,
+    last_input: u64,
+    ticking: bool,
+    accent_for: String,
+    last_auto_dark: Option<bool>,
 }
 
 /// Run `f` on a window's app; a panic marks that window as crashed instead of taking down demeter.
@@ -228,6 +248,16 @@ impl Shell {
             epoch: Instant::now(),
             fixed_ms: None,
             anim_override: None,
+            search: None,
+            panel: None,
+            notices: vec![],
+            lock: None,
+            ws: 0,
+            snap_preview: None,
+            last_input: 0,
+            ticking: false,
+            accent_for: String::new(),
+            last_auto_dark: None,
         }
     }
 
@@ -252,7 +282,12 @@ impl Shell {
 
     fn tick(&mut self) {
         let now = self.now_ms();
+        let ws = self.ws;
+        let mut ticking = false;
         for w in &mut self.wins {
+            if !w.minimized && w.ws == ws && w.crashed.is_none() {
+                ticking |= guarded(w, |a| a.tick(now)).unwrap_or(false);
+            }
             let done = match &w.motion {
                 Motion::Move { start, then, .. } if now >= start + MOVE_MS => Some(*then),
                 Motion::Launch { start, .. } if now >= start + LAUNCH_MS => Some(Then::Nothing),
@@ -265,12 +300,13 @@ impl Shell {
                 w.motion = Motion::None;
             }
         }
+        self.ticking = ticking;
     }
 
     /// True while any window animation is running (hosts should redraw every frame).
     pub fn animating(&mut self) -> bool {
         self.tick();
-        self.wins.iter().any(|w| !matches!(w.motion, Motion::None))
+        self.ticking || self.wins.iter().any(|w| !matches!(w.motion, Motion::None))
     }
 
     /// Resize the desktop (the host window changed size). Closes AppGrid, whose layout is fixed.
@@ -306,10 +342,27 @@ impl Shell {
         self.ext_icons_large.insert(index, fit(&icon, app_grid::ICON as u32));
     }
 
-    /// Index of the first external bundle, when Demeter apps come before it.
+    /// Bundle indexes shown in the dock, in order: external bundles and running apps always;
+    /// Demeter apps when there are few of them, otherwise your favourites (`dock_apps`).
+    fn dock_list(&self) -> Vec<usize> {
+        let builtins = self.bundles.iter().filter(|b| b.builtin.is_some()).count();
+        let favs = settings::get_or("dock_apps", DOCK_DEFAULT);
+        let favs: Vec<&str> = favs.split(',').map(|f| f.trim()).collect();
+        self.bundles
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| match &b.builtin {
+                None => true,
+                Some(id) => builtins <= DOCK_ALL_BELOW || favs.contains(&id.as_str()) || self.wins.iter().any(|w| &w.builtin == id),
+            })
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// Dock slot of the first external bundle, when Demeter apps come before it.
     fn sep_index(&self) -> Option<usize> {
-        let first_ext = self.bundles.iter().position(|b| b.builtin.is_none())?;
-        if first_ext > 0 { Some(first_ext) } else { None }
+        let k = self.dock_list().iter().position(|&i| self.bundles[i].builtin.is_none())?;
+        if k > 0 { Some(k) } else { None }
     }
 
     // ---- queries --------------------------------------------------------------------------
@@ -344,7 +397,8 @@ impl Shell {
 
     /// Index of the focused window: the topmost one that isn't minimized.
     fn focused(&self) -> Option<usize> {
-        self.wins.iter().rposition(|w| !w.minimized)
+        let ws = self.ws;
+        self.wins.iter().rposition(|w| !w.minimized && w.ws == ws)
     }
 
     pub fn focused_title(&self) -> Option<&str> {
@@ -354,6 +408,36 @@ impl Shell {
     /// Show a short message at the top right.
     pub fn notify(&mut self, text: &str) {
         self.toast = Some((text.to_string(), Instant::now()));
+    }
+
+    /// Add a notification to the notification centre and (unless Do Not Disturb is on) show it.
+    pub fn post(&mut self, title: &str, text: &str) {
+        let when = localtime::clock_text(&localtime::now(), settings::clock24());
+        self.notices.insert(0, Notice { title: title.chars().take(40).collect(), text: text.chars().take(120).collect(), when });
+        self.notices.truncate(50);
+        if !settings::get_bool("dnd", false) {
+            self.notify(&format!("{}: {}", title, text));
+        }
+    }
+
+    pub fn notification_count(&self) -> usize {
+        self.notices.len()
+    }
+
+    pub fn workspace(&self) -> usize {
+        self.ws
+    }
+
+    pub fn locked(&self) -> bool {
+        self.lock.is_some()
+    }
+
+    pub fn search_open(&self) -> bool {
+        self.search.is_some()
+    }
+
+    pub fn panel_open(&self) -> Option<panels::Kind> {
+        self.panel.as_ref().map(|p| p.kind)
     }
 
     pub fn toast_text(&self) -> Option<&str> {
@@ -372,7 +456,7 @@ impl Shell {
 
     // ---- dock geometry -------------------------------------------------------------------
     fn dock_bg(&self) -> Rect {
-        let n = self.bundles.len() as i32;
+        let n = self.dock_list().len() as i32;
         let w = (n + 1) * ICON + (n + 2) * GAP + if self.sep_index().is_some() { SEP } else { 0 }; // +1 slot: AppGrid
         let h = ICON + GAP * 2;
         Rect::new((self.w as i32 - w) / 2, self.h as i32 - h - 12, w, h)
@@ -382,13 +466,20 @@ impl Shell {
         let bg = self.dock_bg();
         Rect::new(bg.x + GAP, bg.y + GAP, ICON, ICON)
     }
-    pub fn dock_icon(&self, i: usize) -> Rect {
+    fn slot_rect(&self, slot: usize) -> Rect {
         let bg = self.dock_bg();
         let shift = match self.sep_index() {
-            Some(k) if i >= k => SEP,
+            Some(k) if slot >= k => SEP,
             _ => 0,
         };
-        Rect::new(bg.x + GAP + (i as i32 + 1) * (ICON + GAP) + shift, bg.y + GAP, ICON, ICON)
+        Rect::new(bg.x + GAP + (slot as i32 + 1) * (ICON + GAP) + shift, bg.y + GAP, ICON, ICON)
+    }
+    /// Where bundle `i` sits in the dock (the App Grid button if it is not shown there).
+    pub fn dock_icon(&self, i: usize) -> Rect {
+        match self.dock_list().iter().position(|&b| b == i) {
+            Some(slot) => self.slot_rect(slot),
+            None => self.app_grid_button(),
+        }
     }
 
     /// A zoomed (fullscreen) focused window hides the dock until the pointer reaches the bottom edge.
@@ -428,7 +519,7 @@ impl Shell {
         self.next_id += 1;
         let title = app.title();
         let y = y.max(MENU_H + 4);
-        self.wins.push(Win { id, app, builtin: builtin.into(), x, y, w, h, s: 1.0, title, crashed: None, minimized: false, zoomed: false, restore: (x, y), motion: Motion::None });
+        self.wins.push(Win { id, app, builtin: builtin.into(), x, y, w, h, s: 1.0, title, crashed: None, minimized: false, zoomed: false, restore: (x, y), motion: Motion::None, ws: self.ws, snap: None });
         id
     }
 
@@ -519,6 +610,7 @@ impl Shell {
         let id = self.wins[idx].id;
         let from = self.dock_geo(&self.wins[idx]);
         self.wins[idx].minimized = false;
+        self.wins[idx].ws = self.ws;
         self.raise(id);
         let i = self.wins.len() - 1;
         if self.animations_on() {
@@ -537,11 +629,14 @@ impl Shell {
             let (rx, ry) = self.wins[i].restore;
             Geo { x: rx as f32, y: ry as f32, s: 1.0, k: 1.0, a: 1.0 }
         } else {
-            self.wins[i].restore = (self.wins[i].x, self.wins[i].y);
+            if self.wins[i].snap.is_none() {
+                self.wins[i].restore = (self.wins[i].x, self.wins[i].y);
+            }
             self.zoom_target(&self.wins[i])
         };
         let w = &mut self.wins[i];
         w.zoomed = !w.zoomed;
+        w.snap = None;
         (w.x, w.y, w.s) = (to.x.round() as i32, to.y.round() as i32, to.s);
         if self.animations_on() {
             self.wins[i].motion = Motion::Move { from, to, start: now, then: Then::Nothing };
@@ -555,6 +650,456 @@ impl Shell {
             let (cx, cy) = (w.x + 18 + *i as i32 * 20, w.y + TITLE_H / 2);
             (x - cx).pow(2) + (y - cy).pow(2) <= 8 * 8
         })
+    }
+
+
+    // ---- snapping, tiling and workspaces ---------------------------------------------------
+    fn region(&self, side: Snap) -> Rect {
+        let (w, h) = (self.w as i32, self.h as i32);
+        match side {
+            Snap::Left => Rect::new(0, MENU_H, w / 2, h - MENU_H),
+            Snap::Right => Rect::new(w / 2, MENU_H, w - w / 2, h - MENU_H),
+            Snap::Full => Rect::new(0, MENU_H, w, h - MENU_H),
+        }
+    }
+
+    /// Where a window goes to fill `r` (scaled to fit, centred horizontally).
+    fn fit(w: &Win, r: Rect) -> Geo {
+        let s = (r.w as f32 / w.w as f32).min((r.h - TITLE_H) as f32 / w.h as f32).clamp(0.5, 6.0);
+        Geo { x: r.x as f32 + (r.w as f32 - w.w as f32 * s) / 2.0, y: r.y as f32, s, k: 1.0, a: 1.0 }
+    }
+
+    fn move_to(&mut self, i: usize, to: Geo) {
+        let now = self.now_ms();
+        let from = eff_geo(&self.wins[i], now);
+        let w = &mut self.wins[i];
+        (w.x, w.y, w.s) = (to.x.round() as i32, to.y.round() as i32, to.s);
+        w.motion = if self.anim_override.unwrap_or_else(settings::animations) { Motion::Move { from, to, start: now, then: Then::Nothing } } else { Motion::None };
+    }
+
+    /// Put a window in the left or right half of the screen, or fullscreen.
+    pub fn snap(&mut self, id: u32, side: Snap) {
+        let Some(i) = self.wins.iter().position(|w| w.id == id) else { return };
+        if side == Snap::Full {
+            if !self.wins[i].zoomed {
+                self.toggle_zoom(id);
+            }
+            return;
+        }
+        if self.wins[i].minimized {
+            return;
+        }
+        let w = &mut self.wins[i];
+        if w.snap.is_none() && !w.zoomed {
+            w.restore = (w.x, w.y);
+        }
+        w.zoomed = false;
+        w.snap = Some(side);
+        let to = Self::fit(&self.wins[i], self.region(side));
+        self.move_to(i, to);
+    }
+
+    /// Undo a snap or fullscreen: back to the size and place the window had before.
+    pub fn unsnap(&mut self, id: u32) {
+        let Some(i) = self.wins.iter().position(|w| w.id == id) else { return };
+        if self.wins[i].zoomed {
+            self.toggle_zoom(id);
+        } else if self.wins[i].snap.is_some() {
+            self.wins[i].snap = None;
+            let (rx, ry) = self.wins[i].restore;
+            self.move_to(i, Geo { x: rx as f32, y: ry as f32, s: 1.0, k: 1.0, a: 1.0 });
+        }
+    }
+
+    pub fn is_snapped(&self, id: u32) -> Option<Snap> {
+        self.wins.iter().find(|w| w.id == id).and_then(|w| w.snap)
+    }
+
+    /// Arrange every visible window in a grid.
+    pub fn tile_all(&mut self) {
+        let ws = self.ws;
+        let idx: Vec<usize> = (0..self.wins.len()).filter(|&i| !self.wins[i].minimized && self.wins[i].ws == ws).collect();
+        if idx.is_empty() {
+            return;
+        }
+        let cols = (idx.len() as f32).sqrt().ceil() as i32;
+        let rows = (idx.len() as i32 + cols - 1) / cols;
+        let (cw, ch) = (self.w as i32 / cols, (self.h as i32 - MENU_H) / rows);
+        for (n, &i) in idx.iter().enumerate() {
+            let (cx, cy) = (n as i32 % cols, n as i32 / cols);
+            if self.wins[i].snap.is_none() && !self.wins[i].zoomed {
+                let w = &mut self.wins[i];
+                w.restore = (w.x, w.y);
+            }
+            self.wins[i].zoomed = false;
+            self.wins[i].snap = None;
+            let to = Self::fit(&self.wins[i], Rect::new(cx * cw, MENU_H + cy * ch, cw, ch));
+            self.move_to(i, to);
+        }
+    }
+
+    /// Which snap a pointer at (x, y) would trigger while dragging a title bar.
+    fn edge_snap(&self, x: i32, y: i32) -> Option<(Snap, Rect)> {
+        let side = if x <= 6 {
+            Snap::Left
+        } else if x >= self.w as i32 - 7 {
+            Snap::Right
+        } else if y <= MENU_H + 3 {
+            Snap::Full
+        } else {
+            return None;
+        };
+        Some((side, self.region(side)))
+    }
+
+    pub fn switch_workspace(&mut self, n: usize) {
+        if n >= WORKSPACES || n == self.ws {
+            return;
+        }
+        self.ws = n;
+        self.drag = None;
+        self.snap_preview = None;
+        self.notify(&format!("Workspace {}", n + 1));
+    }
+
+    pub fn move_to_workspace(&mut self, id: u32, n: usize) {
+        if n >= WORKSPACES {
+            return;
+        }
+        if let Some(w) = self.wins.iter_mut().find(|w| w.id == id) {
+            w.ws = n;
+        }
+    }
+
+    pub fn window_workspace(&self, id: u32) -> Option<usize> {
+        self.wins.iter().find(|w| w.id == id).map(|w| w.ws)
+    }
+
+    fn focus_window(&mut self, id: u32) {
+        let Some(i) = self.wins.iter().position(|w| w.id == id) else { return };
+        self.ws = self.wins[i].ws;
+        if self.wins[i].minimized {
+            self.restore(i);
+        } else {
+            self.raise(id);
+        }
+    }
+
+    // ---- lock, search, panels ---------------------------------------------------------------
+    pub fn lock(&mut self) {
+        self.search = None;
+        self.panel = None;
+        self.app_grid = None;
+        self.drag = None;
+        let backdrop = self.render_desktop().blurred(12).blurred(8);
+        self.lock = Some(Lock::new(self.w as i32, self.h as i32, backdrop, self.now_ms()));
+    }
+
+    fn lock_event(&mut self, e: &Event) -> Action {
+        let now = self.now_ms();
+        if let Some(l) = self.lock.as_mut() {
+            l.set_now(now);
+            if l.event(e) == lock::Outcome::Unlock {
+                self.lock = None;
+            }
+        }
+        Action::None
+    }
+
+    fn search_items(&self) -> Vec<Item> {
+        let mut v: Vec<Item> = vec![];
+        for (i, b) in self.bundles.iter().enumerate() {
+            v.push(Item::new(&b.name, "App", Cmd::OpenBundle(i)));
+        }
+        for w in &self.wins {
+            v.push(Item::new(&w.title, if w.ws == self.ws { "Window" } else { "Window on another workspace" }, Cmd::FocusWindow(w.id)));
+        }
+        let commands: Vec<(String, Cmd)> = vec![
+            ("Dark mode".into(), Cmd::SetDark(true)),
+            ("Light mode".into(), Cmd::SetDark(false)),
+            ("Do not disturb".into(), Cmd::ToggleDnd),
+            ("Lock screen".into(), Cmd::Lock),
+            ("Take screenshot".into(), Cmd::Screenshot),
+            ("Snap window left".into(), Cmd::Snap(Snap::Left)),
+            ("Snap window right".into(), Cmd::Snap(Snap::Right)),
+            ("Maximize window".into(), Cmd::Snap(Snap::Full)),
+            ("Tile all windows".into(), Cmd::TileAll),
+            ("Notifications".into(), Cmd::Notifications),
+            ("Quick settings".into(), Cmd::QuickSettings),
+            ("Restart".into(), Cmd::Power(Power::Restart)),
+            ("Shut down".into(), Cmd::Power(Power::Shutdown)),
+            ("Log out".into(), Cmd::Power(Power::Logout)),
+        ];
+        for (label, cmd) in commands {
+            v.push(Item::new(&label, "Command", cmd));
+        }
+        for n in 0..WORKSPACES {
+            v.push(Item::new(&format!("Go to workspace {}", n + 1), "Command", Cmd::Workspace(n)));
+            v.push(Item::new(&format!("Move window to workspace {}", n + 1), "Command", Cmd::MoveToWorkspace(n)));
+        }
+        v
+    }
+
+    pub fn open_search(&mut self, query: &str) {
+        self.app_grid = None;
+        self.panel = None;
+        let backdrop = self.render_desktop().blurred(10).blurred(6);
+        self.search = Some(Search::new(self.w as i32, self.h as i32, backdrop, self.home.clone(), self.search_items()).with_query(query));
+    }
+
+    fn toggle_search(&mut self) {
+        if self.search.is_some() {
+            self.search = None;
+        } else {
+            self.open_search("");
+        }
+    }
+
+    pub fn open_panel(&mut self, kind: panels::Kind) {
+        self.search = None;
+        self.app_grid = None;
+        self.panel = Some(Panel::new(kind, self.w as i32));
+    }
+
+    fn open_builtin(&mut self, id: &str) -> Action {
+        match self.bundles.iter().position(|b| b.builtin.as_deref() == Some(id)) {
+            Some(i) => {
+                let from = self.dock_icon(i);
+                if let Some(idx) = self.wins.iter().rposition(|w| w.builtin == id) {
+                    let wid = self.wins[idx].id;
+                    self.focus_window(wid);
+                    Action::None
+                } else {
+                    let (x, y) = self.cascade();
+                    if let Some(win) = self.open_at(id, x, y) {
+                        self.begin_launch(win, from);
+                    }
+                    Action::None
+                }
+            }
+            None => {
+                self.notify(&format!("No app called {}", id));
+                Action::None
+            }
+        }
+    }
+
+    fn screenshot(&mut self) {
+        let png = self.render().to_png(); // taken before the toast is shown
+        self.screenshot = Some(png);
+        self.notify("Screenshot captured");
+    }
+
+    fn run_cmd(&mut self, cmd: Cmd) -> Action {
+        match cmd {
+            Cmd::OpenBundle(i) => return self.open_bundle(i),
+            Cmd::FocusWindow(id) => self.focus_window(id),
+            Cmd::OpenFile(p) => self.open_file_path(&p),
+            Cmd::OpenApp(id) => return self.open_builtin(&id),
+            Cmd::SetDark(v) => {
+                settings::set_dark(v);
+                settings::set_bool("auto_dark", false);
+            }
+            Cmd::ToggleDnd => {
+                let v = !settings::get_bool("dnd", false);
+                settings::set_bool("dnd", v);
+                self.notify(if v { "Do not disturb is on" } else { "Do not disturb is off" });
+            }
+            Cmd::Lock => self.lock(),
+            Cmd::Screenshot => self.screenshot(),
+            Cmd::Workspace(n) => self.switch_workspace(n),
+            Cmd::MoveToWorkspace(n) => {
+                if let Some(i) = self.focused() {
+                    let id = self.wins[i].id;
+                    self.move_to_workspace(id, n);
+                }
+            }
+            Cmd::Snap(side) => {
+                if let Some(i) = self.focused() {
+                    let id = self.wins[i].id;
+                    self.snap(id, side);
+                }
+            }
+            Cmd::TileAll => self.tile_all(),
+            Cmd::Notifications => self.open_panel(panels::Kind::Notifications),
+            Cmd::QuickSettings => self.open_panel(panels::Kind::Quick),
+            Cmd::Paste(t) => {
+                seed::clipboard::set(&t);
+                self.deliver_focused(&Event::Shortcut(Shortcut::Paste));
+            }
+            Cmd::Copy(t) => {
+                seed::clipboard::set(&t);
+                self.notify("Copied");
+            }
+            Cmd::Power(p) => return Action::Power(p),
+        }
+        Action::None
+    }
+
+    fn search_event(&mut self, e: &Event) -> Action {
+        let out = match self.search.as_mut() {
+            Some(s) => s.event(e),
+            None => return Action::None,
+        };
+        match out {
+            search::Outcome::None => Action::None,
+            search::Outcome::Close => {
+                self.search = None;
+                Action::None
+            }
+            search::Outcome::Run(cmd) => {
+                self.search = None;
+                self.run_cmd(cmd)
+            }
+        }
+    }
+
+    fn panel_event(&mut self, e: &Event) -> Action {
+        let n = self.notices.len();
+        let out = match self.panel.as_mut() {
+            Some(p) => p.event(e, n),
+            None => return Action::None,
+        };
+        match out {
+            panels::Out::None | panels::Out::Changed => Action::None,
+            panels::Out::Close => {
+                self.panel = None;
+                Action::None
+            }
+            panels::Out::Lock => {
+                self.panel = None;
+                self.lock();
+                Action::None
+            }
+            panels::Out::OpenSettings => {
+                self.panel = None;
+                self.open_builtin("settings")
+            }
+            panels::Out::Power(p) => {
+                self.panel = None;
+                Action::Power(p)
+            }
+            panels::Out::ClearAll => {
+                self.notices.clear();
+                Action::None
+            }
+            panels::Out::Dismiss(i) => {
+                if i < self.notices.len() {
+                    self.notices.remove(i);
+                }
+                Action::None
+            }
+        }
+    }
+
+    /// Menu-bar items from the right: clock, quick settings, notifications, workspace dots.
+    fn menu_rects(&self) -> (Rect, Rect, Vec<Rect>) {
+        let cw = Canvas::text_width(&self.clock_text, 2);
+        let right = self.w as i32 - cw - 16 - 12;
+        let qs = Rect::new(right - 28, 1, 28, MENU_H - 2);
+        let bell = Rect::new(qs.x - 32, 1, 28, MENU_H - 2);
+        let dots = (0..WORKSPACES).map(|i| Rect::new(bell.x - 16 - (WORKSPACES - i) as i32 * 18, 0, 18, MENU_H)).collect();
+        (qs, bell, dots)
+    }
+
+    fn menu_click(&mut self, x: i32, y: i32) -> Action {
+        let (qs, bell, dots) = self.menu_rects();
+        if qs.contains(x, y) {
+            self.open_panel(panels::Kind::Quick);
+        } else if bell.contains(x, y) {
+            self.open_panel(panels::Kind::Notifications);
+        } else if let Some(n) = dots.iter().position(|d| d.contains(x, y)) {
+            self.switch_workspace(n);
+        } else if x < 160 {
+            self.open_search("");
+        }
+        Action::None
+    }
+
+    /// A modifier+key press the host did not recognise as a built-in shortcut.
+    fn combo(&mut self, mods: u8, key: char) -> Action {
+        if let Some(i) = self.focused() {
+            if guarded(&mut self.wins[i], |a| a.wants_combos()).unwrap_or(false) {
+                self.deliver(i, &Event::Combo(mods, key));
+                return Action::None; // an app is recording a shortcut
+            }
+        }
+        let pressed = combo::Combo::new(mods, key);
+        let search = combo::Combo::parse(&settings::get_or("search_combo", "ctrl+space")).unwrap_or(combo::Combo::new(combo::CTRL, ' '));
+        if pressed == search {
+            self.toggle_search();
+            return Action::None;
+        }
+        if self.search.is_some() || self.panel.is_some() || self.app_grid.is_some() {
+            return Action::None;
+        }
+        let ca = combo::CTRL | combo::ALT;
+        let focused = self.focused().map(|i| self.wins[i].id);
+        let (prev, next) = ((self.ws + WORKSPACES - 1) % WORKSPACES, (self.ws + 1) % WORKSPACES);
+        match (mods, pressed.key) {
+            (m, combo::LEFT) if m == ca => self.switch_workspace(prev),
+            (m, combo::RIGHT) if m == ca => self.switch_workspace(next),
+            (m, k) if m == ca && ('1'..='9').contains(&k) => self.switch_workspace(k as usize - '1' as usize),
+            (m, combo::LEFT) | (m, combo::RIGHT) if m == ca | combo::SHIFT => {
+                let to = if pressed.key == combo::LEFT { prev } else { next };
+                if let Some(id) = focused {
+                    self.move_to_workspace(id, to);
+                    self.switch_workspace(to);
+                }
+            }
+            (m, 'l') if m == ca => self.lock(),
+            (m, k) if m == combo::CTRL | combo::SHIFT => {
+                if let Some(id) = focused {
+                    match k {
+                        combo::LEFT => self.snap(id, Snap::Left),
+                        combo::RIGHT => self.snap(id, Snap::Right),
+                        combo::UP => self.snap(id, Snap::Full),
+                        combo::DOWN => self.unsnap(id),
+                        _ => {}
+                    }
+                }
+                if k == 't' {
+                    self.tile_all();
+                }
+            }
+            _ => {}
+        }
+        Action::None
+    }
+
+    /// Idle lock, automatic dark mode, and the accent taken from the wallpaper.
+    fn housekeeping(&mut self) {
+        let now = self.now_ms();
+        let minutes = settings::get_int("lock_timeout", 0);
+        if minutes > 0 && self.lock.is_none() && now.saturating_sub(self.last_input) > minutes as u64 * 60_000 {
+            self.lock();
+        }
+        if settings::get_bool("auto_dark", false) {
+            let h = localtime::now().hour;
+            let want = h >= 19 || h < 7;
+            if self.last_auto_dark != Some(want) {
+                self.last_auto_dark = Some(want);
+                if settings::dark() != want {
+                    settings::set_dark(want);
+                }
+            }
+        } else {
+            self.last_auto_dark = None;
+        }
+        if settings::get_bool("accent_auto", false) {
+            let key = format!("{}|{}", settings::wallpaper(), theme::dark());
+            if self.accent_for != key {
+                if let Some((_, img)) = &self.wall {
+                    self.accent_for = key;
+                    let a = seed::wallpaper::dominant_accent(img);
+                    if a != settings::accent() {
+                        settings::set_accent(a);
+                    }
+                }
+            }
+        } else {
+            self.accent_for.clear();
+        }
     }
 
     // ---- AppGrid -----------------------------------------------------------------------
@@ -575,6 +1120,8 @@ impl Shell {
     }
 
     pub fn open_app_grid(&mut self) {
+        self.search = None;
+        self.panel = None;
         let backdrop = self.render_desktop().blurred(12).blurred(8);
         self.app_grid = Some(AppGrid::new(self.w as i32, self.h as i32, backdrop, self.app_grid_entries()));
     }
@@ -611,11 +1158,20 @@ impl Shell {
             }
             _ => {}
         }
+        self.last_input = self.now_ms();
+        if self.lock.is_some() {
+            return self.lock_event(e);
+        }
+        if let Event::Combo(m, k) = *e {
+            return self.combo(m, k);
+        }
+        if matches!(e, Event::Shortcut(Shortcut::Search)) {
+            self.toggle_search();
+            return Action::None;
+        }
         match *e {
             Event::Shortcut(Shortcut::Screenshot) => {
-                let png = self.render().to_png(); // taken before the toast is shown
-                self.screenshot = Some(png);
-                self.notify("Screenshot captured");
+                self.screenshot();
                 return Action::None;
             }
             Event::Shortcut(Shortcut::Launcher) => {
@@ -627,6 +1183,12 @@ impl Shell {
                 return Action::None;
             }
             _ => {}
+        }
+        if self.search.is_some() {
+            return self.search_event(e);
+        }
+        if self.panel.is_some() {
+            return self.panel_event(e);
         }
         if self.app_grid.is_some() {
             return self.app_grid_event(e);
@@ -641,14 +1203,18 @@ impl Shell {
                         w.y = (y - dy).clamp(MENU_H, sh - TITLE_H);
                         w.restore = (w.x, w.y);
                     }
+                    self.snap_preview = self.edge_snap(x, y);
                 } else {
                     self.forward_pointer(e);
                 }
                 Action::None
             }
             Event::Down(x, y) => {
+                if y < MENU_H {
+                    return self.menu_click(x, y);
+                }
                 if self.dock_visible() {
-                    for i in 0..self.bundles.len() {
+                    for i in self.dock_list() {
                         if self.dock_icon(i).contains(x, y) {
                             return self.open_bundle(i);
                         }
@@ -658,7 +1224,8 @@ impl Shell {
                         return Action::None;
                     }
                 }
-                let hit = self.wins.iter().rev().find(|w| !w.minimized && w.rect().contains(x, y)).map(|w| w.id);
+                let ws = self.ws;
+                let hit = self.wins.iter().rev().find(|w| !w.minimized && w.ws == ws && w.rect().contains(x, y)).map(|w| w.id);
                 if let Some(id) = hit {
                     self.raise(id);
                     let w = self.wins.last().unwrap();
@@ -671,6 +1238,16 @@ impl Shell {
                             Some(2) => self.toggle_zoom(id),
                             _ => {
                                 if !w.zoomed {
+                                    if w.snap.is_some() {
+                                        let w = self.wins.last_mut().unwrap();
+                                        w.snap = None;
+                                        w.s = 1.0;
+                                        w.x = x - w.w as i32 / 2;
+                                        w.y = y - TITLE_H / 2;
+                                        w.restore = (w.x, w.y);
+                                        w.motion = Motion::None;
+                                    }
+                                    let w = self.wins.last().unwrap();
                                     self.drag = Some((id, x - w.x, y - w.y));
                                 }
                             }
@@ -682,13 +1259,18 @@ impl Shell {
                 Action::None
             }
             Event::Up(..) => {
+                if let (Some((id, _, _)), Some((side, _))) = (self.drag, self.snap_preview.take()) {
+                    self.snap(id, side);
+                }
+                self.snap_preview = None;
                 self.drag = None;
                 self.forward_pointer(e);
                 Action::None
             }
             Event::Scroll(x, y, dy) => {
                 // goes to the window under the pointer, whether or not it is focused
-                if let Some(i) = self.wins.iter().rposition(|w| !w.minimized && w.rect().contains(x, y)) {
+                let ws = self.ws;
+                if let Some(i) = self.wins.iter().rposition(|w| !w.minimized && w.ws == ws && w.rect().contains(x, y)) {
                     let w = &self.wins[i];
                     let rel = Event::Scroll(((x - w.x) as f32 / w.s) as i32, ((y - w.y - TITLE_H) as f32 / w.s) as i32, dy);
                     self.deliver(i, &rel);
@@ -703,12 +1285,14 @@ impl Shell {
                 self.shortcut(s);
                 Action::None
             }
+            Event::Combo(..) => Action::None,
         }
     }
 
     /// Next/previous window, skipping minimized ones.
     fn cycle(&mut self, forward: bool) {
-        if self.wins.iter().filter(|w| !w.minimized).count() < 2 {
+        let ws = self.ws;
+        if self.wins.iter().filter(|w| !w.minimized && w.ws == ws).count() < 2 {
             return;
         }
         for _ in 0..self.wins.len() {
@@ -719,7 +1303,8 @@ impl Shell {
                 let w = self.wins.remove(0);
                 self.wins.push(w);
             }
-            if !self.wins.last().unwrap().minimized {
+            let top = self.wins.last().unwrap();
+            if !top.minimized && top.ws == ws {
                 break;
             }
         }
@@ -752,8 +1337,13 @@ impl Shell {
             a.take_request()
         })
         .flatten();
-        if let Some(Request::OpenFile(p)) = req {
-            self.open_file_path(&p);
+        match req {
+            Some(Request::OpenFile(p)) => self.open_file_path(&p),
+            Some(Request::OpenApp(id)) => {
+                self.open_builtin(&id);
+            }
+            Some(Request::Notify(t, x)) => self.post(&t, &x),
+            None => {}
         }
     }
 
@@ -791,7 +1381,9 @@ impl Shell {
     /// Paint the chosen wallpaper; it is rendered once per (name, size, theme) and then reused.
     fn paint_wallpaper(&mut self, c: &mut Canvas) {
         let a = theme::accent();
-        let key = (settings::wallpaper(), self.w, self.h, theme::dark(), ((a.r as u32) << 16) | ((a.g as u32) << 8) | a.b as u32);
+        let name = settings::wallpaper();
+        let bucket = if name == "daybreak" { seed::daybreak::bucket(localtime::hour_f(&localtime::now())) } else { 0 };
+        let key = (name, self.w, self.h, theme::dark(), ((a.r as u32) << 16) | ((a.g as u32) << 8) | a.b as u32, bucket);
         if self.wall.as_ref().map_or(true, |(k, _)| *k != key) {
             let img = seed::wallpaper::render(&key.0, self.w, self.h);
             self.wall = Some((key, img));
@@ -840,7 +1432,7 @@ impl Shell {
             let active = Some(i) == focus;
             let g = {
                 let w = &self.wins[i];
-                if w.minimized && matches!(w.motion, Motion::None) {
+                if (w.minimized && matches!(w.motion, Motion::None)) || w.ws != self.ws {
                     continue;
                 }
                 match &w.motion {
@@ -886,6 +1478,25 @@ impl Shell {
         }
         let cw = Canvas::text_width(&self.clock_text, 2);
         c.text(self.w as i32 - cw - 16, (MENU_H - 14) / 2, &self.clock_text, 2, theme::text());
+        let (qs, bell, dots) = self.menu_rects();
+        for k in 0..3 {
+            let y = qs.y + 8 + k * 6;
+            c.fill_rect(Rect::new(qs.x + 5, y, 18, 2), theme::text_dim());
+            c.circle(qs.x + [9, 17, 12][k as usize], y + 1, 3, theme::text());
+        }
+        c.circle(bell.x + 14, bell.y + 12, 6, theme::text());
+        c.fill_rect(Rect::new(bell.x + 7, bell.y + 12, 14, 5), theme::text());
+        c.circle(bell.x + 14, bell.y + 20, 2, theme::text());
+        if !self.notices.is_empty() {
+            c.circle(bell.x + 21, bell.y + 6, 5, theme::accent());
+        }
+        for (i, d) in dots.iter().enumerate() {
+            if i == self.ws {
+                c.circle(d.x + 9, MENU_H / 2, 5, theme::accent());
+            } else {
+                c.circle(d.x + 9, MENU_H / 2, 3, theme::text_dim());
+            }
+        }
 
         // dock
         if self.dock_visible() {
@@ -895,10 +1506,10 @@ impl Shell {
             let pad = self.app_grid_button();
             c.blit(&self.pad_icon, pad.x, pad.y);
             if let Some(k) = self.sep_index() {
-                let x = self.dock_icon(k).x - GAP / 2 - SEP / 2 - 1;
+                let x = self.slot_rect(k).x - GAP / 2 - SEP / 2 - 1;
                 c.fill_rect(Rect::new(x, bg.y + 12, 2, bg.h - 24), Color::rgba(0, 0, 0, 55));
             }
-            for i in 0..self.bundles.len() {
+            for i in self.dock_list() {
                 let r = self.dock_icon(i);
                 if launching.contains(&r) {
                     continue; // this icon is floating above the dock right now
@@ -943,8 +1554,19 @@ impl Shell {
 
     pub fn render(&mut self) -> Canvas {
         let mut c = self.render_desktop();
+        self.housekeeping();
+        if let Some((_, r)) = &self.snap_preview {
+            c.rrect(*r, 14, Color::rgba(theme::accent().r, theme::accent().g, theme::accent().b, 70));
+            c.rrect_stroke(*r, 14, theme::accent());
+        }
         if let Some(lp) = &self.app_grid {
             lp.draw(&mut c);
+        }
+        if let Some(sr) = &self.search {
+            sr.draw(&mut c);
+        }
+        if let Some(p) = &self.panel {
+            p.draw(&mut c, &self.notices);
         }
         if self.toast.as_ref().is_some_and(|(_, t)| t.elapsed() >= TOAST_TIME) {
             self.toast = None;
@@ -954,6 +1576,9 @@ impl Shell {
             let r = Rect::new(self.w as i32 - tw - 52, MENU_H + 10, tw + 36, 34);
             c.rrect(r, 17, if theme::dark() { Color::rgba(232, 237, 250, 235) } else { Color::rgba(30, 38, 32, 228) });
             c.text(r.x + 18, r.y + 10, text, 2, if theme::dark() { Color::rgb(17, 22, 36) } else { Color::rgb(255, 255, 255) });
+        }
+        if let Some(l) = &self.lock {
+            l.draw(&mut c);
         }
         c
     }
@@ -1015,12 +1640,18 @@ mod tests {
         }
     }
 
+    /// A fresh home folder per shell, so saved settings never leak between tests.
+    fn unique_home() -> PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        std::env::temp_dir().join(format!("demeter-shell-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
+    }
     fn bundle(name: &str, builtin: Option<&str>) -> Bundle {
         Bundle { path: PathBuf::from(name), name: name.into(), id: name.into(), version: "1".into(), exe: None, builtin: builtin.map(String::from) }
     }
     /// A shell with a frozen clock and animations off, so tests are deterministic.
     fn shell() -> Shell {
-        let mut s = Shell::new(1000, 700, vec![bundle("Calc", Some("calc")), bundle("Outsider", None)], std::env::temp_dir(), "12:00");
+        let mut s = Shell::new(1000, 700, vec![bundle("Calc", Some("calc")), bundle("Outsider", None)], unique_home(), "12:00");
         s.set_fixed_time_ms(Some(0));
         s.set_animations(Some(false));
         s
@@ -1108,7 +1739,7 @@ mod tests {
         let s = shell();
         assert_eq!(s.dock_icon(1).x - s.dock_icon(0).x, ICON + GAP + SEP);
         assert_eq!(s.dock_icon(0).x - s.app_grid_button().x, ICON + GAP, "AppGrid slot comes first");
-        let only = Shell::new(800, 600, vec![bundle("A", Some("calc")), bundle("B", Some("clock"))], std::env::temp_dir(), "");
+        let only = Shell::new(800, 600, vec![bundle("A", Some("calc")), bundle("B", Some("clock"))], unique_home(), "");
         assert_eq!(only.dock_icon(1).x - only.dock_icon(0).x, ICON + GAP, "no separator without externals");
         let bg = s.dock_bg();
         assert!(bg.x > 0 && bg.x + bg.w < s.w as i32);
@@ -1484,5 +2115,289 @@ mod tests {
         s.open_file_path(Path::new("/definitely/missing.txt"));
         assert_eq!(s.window_count(), 0);
         assert_eq!(s.toast_text(), Some("No app can open missing.txt"));
+    }
+
+    struct Ticker(Rc<RefCell<Vec<u64>>>);
+    impl App for Ticker {
+        fn title(&self) -> String { "Ticker".into() }
+        fn size(&self) -> (u32, u32) { (100, 60) }
+        fn draw(&mut self, _: &mut Canvas) {}
+        fn event(&mut self, _: &Event) {}
+        fn tick(&mut self, now: u64) -> bool {
+            self.0.borrow_mut().push(now);
+            true
+        }
+    }
+
+    #[test]
+    fn snapping_halves_fullscreen_restore_and_drag_to_edge() {
+        let log = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        let id = probe(&mut s, 300, &log);
+        s.snap(id, Snap::Left);
+        assert_eq!(s.is_snapped(id), Some(Snap::Left));
+        let (ox, _) = s.content_origin(id).unwrap();
+        assert!(ox >= 0 && ox < 500, "left half: {}", ox);
+        s.snap(id, Snap::Right);
+        let (ox, _) = s.content_origin(id).unwrap();
+        assert!(ox >= 500, "right half: {}", ox);
+        s.unsnap(id);
+        assert_eq!(s.is_snapped(id), None);
+        assert_eq!(s.content_origin(id).unwrap().0, 300, "back where it was");
+        s.snap(id, Snap::Full);
+        assert!(s.is_zoomed(id));
+        s.unsnap(id);
+        assert!(!s.is_zoomed(id));
+        // dragging the title bar to the left edge snaps on release
+        let (ox, oy) = s.content_origin(id).unwrap();
+        s.event(&Event::Down(ox + 120, oy - TITLE_H / 2));
+        s.event(&Event::Move(3, 200));
+        assert!(s.snap_preview.is_some());
+        s.event(&Event::Up(3, 200));
+        assert_eq!(s.is_snapped(id), Some(Snap::Left));
+        // dragging a snapped window off the edge restores its size
+        let (ox, oy) = s.content_origin(id).unwrap();
+        s.event(&Event::Down(ox + 120, oy - TITLE_H / 2));
+        s.event(&Event::Move(400, 300));
+        s.event(&Event::Up(400, 300));
+        assert_eq!(s.is_snapped(id), None);
+    }
+
+    #[test]
+    fn tile_all_arranges_visible_windows_without_overlap() {
+        let log = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        let ids: Vec<u32> = (0..4).map(|i| probe(&mut s, 50 + i * 20, &log)).collect();
+        s.tile_all();
+        let rects: Vec<Rect> = ids.iter().map(|&i| s.wins.iter().find(|w| w.id == i).unwrap().rect()).collect();
+        for a in 0..4 {
+            for b in a + 1..4 {
+                let (p, q) = (rects[a], rects[b]);
+                assert!(p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y, "{:?} overlaps {:?}", p, q);
+            }
+        }
+    }
+
+    #[test]
+    fn workspaces_hide_windows_and_keys_go_to_the_right_one() {
+        let log = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        let a = probe(&mut s, 50, &log);
+        s.switch_workspace(1);
+        assert_eq!(s.workspace(), 1);
+        let (ox, oy) = s.content_origin(a).unwrap();
+        s.event(&Event::Down(ox + 10, oy + 10));
+        s.event(&Event::Char('x'));
+        assert!(log.borrow().is_empty(), "a window on another workspace gets nothing");
+        let b = probe(&mut s, 50, &log);
+        assert_eq!(s.window_workspace(b), Some(1));
+        s.move_to_workspace(b, 2);
+        assert_eq!(s.window_workspace(b), Some(2));
+        s.switch_workspace(0);
+        s.event(&Event::Char('y'));
+        assert_eq!(log.borrow().iter().filter(|e| **e == Event::Char('y')).count(), 1);
+        // key combos: ctrl+alt+right goes to the next workspace, ctrl+alt+3 jumps
+        s.event(&Event::Combo(combo::CTRL | combo::ALT, combo::RIGHT));
+        assert_eq!(s.workspace(), 1);
+        s.event(&Event::Combo(combo::CTRL | combo::ALT, '3'));
+        assert_eq!(s.workspace(), 2);
+        s.event(&Event::Combo(combo::CTRL | combo::ALT, combo::LEFT));
+        assert_eq!(s.workspace(), 1);
+        s.switch_workspace(0);
+        // focusing a window from Search jumps to its workspace
+        s.focus_window(b);
+        assert_eq!(s.workspace(), 2);
+    }
+
+    #[test]
+    fn search_opens_on_the_configured_combo_and_runs_commands() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let mut s = shell();
+        s.event(&Event::Combo(combo::CTRL, ' '));
+        assert!(s.search_open(), "ctrl+space is the default");
+        s.event(&Event::Combo(combo::CTRL, ' '));
+        assert!(!s.search_open());
+        settings::set("search_combo", "alt+k");
+        s.event(&Event::Combo(combo::CTRL, ' '));
+        assert!(!s.search_open(), "the old combo no longer works");
+        s.event(&Event::Combo(combo::ALT, 'k'));
+        assert!(s.search_open());
+        for c in "dark mo".chars() {
+            s.event(&Event::Char(c));
+        }
+        s.event(&Event::Key(seed::Key::Enter));
+        assert!(!s.search_open() && settings::dark());
+        s.event(&Event::Shortcut(Shortcut::Search));
+        for c in "calc".chars() {
+            s.event(&Event::Char(c));
+        }
+        s.event(&Event::Key(seed::Key::Enter));
+        assert_eq!(s.window_count(), 1, "Search launched Calc");
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn an_app_recording_a_shortcut_gets_the_combo_first() {
+        struct Rec(Rc<RefCell<Vec<Event>>>);
+        impl App for Rec {
+            fn title(&self) -> String { "Rec".into() }
+            fn size(&self) -> (u32, u32) { (100, 60) }
+            fn draw(&mut self, _: &mut Canvas) {}
+            fn event(&mut self, e: &Event) { self.0.borrow_mut().push(*e); }
+            fn wants_combos(&self) -> bool { true }
+        }
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let log = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        s.open_app(Box::new(Rec(log.clone())), "rec", 50, 80);
+        s.event(&Event::Combo(combo::CTRL, ' '));
+        assert!(!s.search_open());
+        assert_eq!(*log.borrow(), vec![Event::Combo(combo::CTRL, ' ')]);
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn notifications_collect_respect_do_not_disturb_and_clear() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let mut s = shell();
+        s.post("Updates", "3 packages can be updated");
+        assert_eq!(s.notification_count(), 1);
+        assert!(s.toast_text().is_some());
+        settings::set_bool("dnd", true);
+        let mut s2 = shell();
+        s2.post("Quiet", "no toast");
+        assert_eq!(s2.notification_count(), 1);
+        assert!(s2.toast_text().is_none(), "do not disturb hides the toast but keeps the notification");
+        s.event(&Event::Down(s.menu_rects().1.x + 5, 10));
+        assert_eq!(s.panel_open(), Some(panels::Kind::Notifications));
+        s.render();
+        let r = s.panel.as_ref().unwrap().rect(1);
+        s.event(&Event::Down(r.x + r.w - 40, r.y + 20)); // "Clear all"
+        assert_eq!(s.notification_count(), 0);
+        s.event(&Event::Key(seed::Key::Escape));
+        assert_eq!(s.panel_open(), None);
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn quick_settings_and_power_actions() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let mut s = shell();
+        s.event(&Event::Down(s.menu_rects().0.x + 5, 10));
+        assert_eq!(s.panel_open(), Some(panels::Kind::Quick));
+        let r = s.panel.as_ref().unwrap().rect(0);
+        // the Shut down button is the fourth of four along the bottom
+        let a = s.event(&Event::Down(r.x + 14 + 3 * 87 + 10, r.y + r.h - 18 - 46 + 10));
+        assert_eq!(a, Action::Power(Power::Shutdown));
+        s.event(&Event::Combo(combo::CTRL, ' ')); // open Search, then ask it to restart
+        for c in "restart".chars() {
+            s.event(&Event::Char(c));
+        }
+        assert_eq!(s.event(&Event::Key(seed::Key::Enter)), Action::Power(Power::Restart));
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn lock_screen_swallows_input_until_unlocked() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        crate::lock::set_password("garden123");
+        let log = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        probe(&mut s, 50, &log);
+        s.event(&Event::Combo(combo::CTRL | combo::ALT, 'l'));
+        assert!(s.locked());
+        s.event(&Event::Char('a'));
+        s.event(&Event::Down(60, 150));
+        assert!(log.borrow().is_empty(), "nothing reaches apps while locked");
+        s.event(&Event::Key(seed::Key::Escape)); // clear the stray 'a'
+        for c in "garden123".chars() {
+            s.event(&Event::Char(c));
+        }
+        s.event(&Event::Key(seed::Key::Enter));
+        assert!(!s.locked());
+        s.lock();
+        s.render();
+        crate::lock::set_password("");
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn idle_timeout_locks_and_auto_dark_follows_the_schedule() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        settings::set("lock_timeout", "1");
+        let mut s = shell();
+        s.render();
+        assert!(!s.locked());
+        s.set_fixed_time_ms(Some(61_000));
+        s.render();
+        assert!(s.locked(), "a minute of inactivity locks the screen");
+        settings::reset_for_tests();
+        settings::set_bool("auto_dark", true);
+        let mut s = shell();
+        s.render();
+        let h = localtime::now().hour;
+        assert_eq!(settings::dark(), h >= 19 || h < 7);
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn apps_that_tick_keep_the_desktop_animating() {
+        let ticks = Rc::new(RefCell::new(vec![]));
+        let mut s = shell();
+        assert!(!s.animating());
+        s.open_app(Box::new(Ticker(ticks.clone())), "ticker", 50, 80);
+        assert!(s.animating(), "an app that wants ticks keeps frames coming");
+        s.set_fixed_time_ms(Some(500));
+        s.render();
+        assert!(ticks.borrow().contains(&500));
+    }
+
+    #[test]
+    fn dock_shows_favourites_when_there_are_many_apps_and_running_ones_too() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let ids = ["grove", "sprout", "stem", "tasks", "nursery", "petal", "calc", "clock", "settings", "roots", "gallery", "pack"];
+        let b: Vec<Bundle> = ids.iter().map(|i| bundle(i, Some(i))).collect();
+        let mut s = Shell::new(1400, 800, b, unique_home(), "");
+        s.set_animations(Some(false));
+        assert_eq!(s.dock_list().len(), 9, "only the default favourites");
+        assert!(!s.dock_list().contains(&9));
+        s.open_app(Box::new(Ticker(Rc::new(RefCell::new(vec![])))), "roots", 100, 100);
+        assert!(s.dock_list().contains(&9), "a running app appears in the dock");
+        settings::set("dock_apps", "pack");
+        assert!(s.dock_list().contains(&11));
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn app_requests_open_apps_and_post_notifications() {
+        struct Asker(u8);
+        impl App for Asker {
+            fn title(&self) -> String { "Asker".into() }
+            fn size(&self) -> (u32, u32) { (100, 60) }
+            fn draw(&mut self, _: &mut Canvas) {}
+            fn event(&mut self, _: &Event) {}
+            fn take_request(&mut self) -> Option<Request> {
+                self.0 += 1;
+                match self.0 {
+                    1 => Some(Request::Notify("Hello".into(), "from an app".into())),
+                    2 => Some(Request::OpenApp("calc".into())),
+                    _ => None,
+                }
+            }
+        }
+        let mut s = shell();
+        let id = s.open_app(Box::new(Asker(0)), "asker", 50, 80);
+        let (ox, oy) = s.content_origin(id).unwrap();
+        s.event(&Event::Down(ox + 5, oy + 5));
+        assert_eq!(s.notification_count(), 1);
+        s.event(&Event::Down(ox + 5, oy + 5));
+        assert_eq!(s.window_count(), 2, "the app opened Calc");
     }
 }

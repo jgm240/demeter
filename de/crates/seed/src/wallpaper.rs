@@ -8,12 +8,13 @@ use std::ops::{Add, Mul, Neg, Sub};
 
 /// All wallpaper ids, in the order Settings shows them.
 pub fn names() -> Vec<&'static str> {
-    vec!["meadow", "orbs", "rings", "dunes", "blocks"]
+    vec!["meadow", "daybreak", "orbs", "rings", "dunes", "blocks"]
 }
 
 pub fn label(name: &str) -> &'static str {
     match name {
         "meadow" => "Meadow",
+        "daybreak" => "Daybreak",
         "orbs" => "Orbs",
         "rings" => "Rings",
         "dunes" => "Dunes",
@@ -25,6 +26,9 @@ pub fn label(name: &str) -> &'static str {
 /// Render wallpaper `name` at `w` x `h` using the current theme. Unknown names give "meadow".
 pub fn render(name: &str, w: u32, h: u32) -> Canvas {
     let (w, h) = (w.max(1), h.max(1));
+    if name == "daybreak" {
+        return crate::daybreak::render(w, h, crate::localtime::hour_f(&crate::localtime::now()), theme::accent());
+    }
     let pal = Pal::current();
     // Large wallpapers are rendered at reduced resolution and smoothed up: they are soft anyway.
     let k = (((w as f32 * h as f32) / 600_000.0).sqrt().ceil() as u32).max(1);
@@ -37,6 +41,39 @@ pub fn render(name: &str, w: u32, h: u32) -> Canvas {
         _ => return meadow(w, h),
     };
     if (rw, rh) == (w, h) { small } else { small.scaled(w, h) }
+}
+
+/// A colour that represents the picture: the most common vivid hue, kept readable as an accent.
+pub fn dominant_accent(img: &Canvas) -> Color {
+    const B: usize = 24;
+    let (mut wt, mut r, mut g, mut b) = ([0f32; B], [0f32; B], [0f32; B], [0f32; B]);
+    let step = ((img.w * img.h) / 6000).max(1) as usize;
+    for p in img.px.chunks(4).step_by(step) {
+        let (pr, pg, pb) = (p[0] as f32 / 255.0, p[1] as f32 / 255.0, p[2] as f32 / 255.0);
+        let (mx, mn) = (pr.max(pg).max(pb), pr.min(pg).min(pb));
+        let sat = if mx > 0.0 { (mx - mn) / mx } else { 0.0 };
+        let wgt = sat * sat * mx;
+        if wgt < 0.02 {
+            continue;
+        }
+        let d = mx - mn;
+        let hue = if d == 0.0 { 0.0 } else if mx == pr { ((pg - pb) / d).rem_euclid(6.0) } else if mx == pg { (pb - pr) / d + 2.0 } else { (pr - pg) / d + 4.0 };
+        let i = ((hue / 6.0 * B as f32) as usize).min(B - 1);
+        wt[i] += wgt;
+        r[i] += pr * wgt;
+        g[i] += pg * wgt;
+        b[i] += pb * wgt;
+    }
+    let best = (0..B).max_by(|&a, &c| wt[a].partial_cmp(&wt[c]).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(0);
+    if wt[best] <= 0.0 {
+        return Color::rgb(76, 175, 80); // a grey picture: keep the default green
+    }
+    let (cr, cg, cb) = (r[best] / wt[best], g[best] / wt[best], b[best] / wt[best]);
+    // make it vivid but not blinding: lift the brightness into a readable range
+    let mx = cr.max(cg).max(cb).max(0.001);
+    let k = (0.78 / mx).clamp(0.6, 1.8);
+    let f = |v: f32| ((v * k).clamp(0.0, 1.0) * 255.0) as u8;
+    Color::rgb(f(cr), f(cg), f(cb))
 }
 
 /// The default: a soft accent-coloured gradient with two translucent discs.
@@ -577,5 +614,31 @@ mod tests {
         assert!((back.x - c.x).abs() < 0.01 && (back.y - c.y).abs() < 0.01 && (back.z - c.z).abs() < 0.01);
         let grey = shift_hue(v(0.5, 0.5, 0.5), 90.0);
         assert!((grey.x - 0.5).abs() < 1e-5, "greys stay grey");
+    }
+}
+
+#[cfg(test)]
+mod accent_tests {
+    use super::*;
+
+    #[test]
+    fn dominant_accent_picks_the_vivid_hue() {
+        let mut c = Canvas::new(100, 100);
+        c.fill(Color::rgb(120, 120, 120)); // grey background carries no weight
+        c.fill_rect(crate::canvas::Rect::new(0, 0, 60, 100), Color::rgb(30, 90, 220)); // mostly blue
+        c.fill_rect(crate::canvas::Rect::new(60, 0, 40, 100), Color::rgb(220, 60, 30)); // some red
+        let a = dominant_accent(&c);
+        assert!(a.b > a.r && a.b > a.g, "blue wins: {:?}", a);
+        assert!(a.luma() > 0.2, "and it is bright enough to read: {:?}", a);
+        let grey = Canvas::new(10, 10);
+        assert_eq!(dominant_accent(&grey), Color::rgb(76, 175, 80));
+    }
+
+    #[test]
+    fn daybreak_is_listed_and_renders() {
+        assert!(names().contains(&"daybreak"));
+        assert_eq!(label("daybreak"), "Daybreak");
+        let img = render("daybreak", 120, 70);
+        assert_eq!((img.w, img.h), (120, 70));
     }
 }

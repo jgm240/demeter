@@ -74,6 +74,11 @@ pub unsafe extern "C" fn demeter_pointer(h: *mut DemeterHost, kind: i32, x: i32,
     };
     match o.shell.event(&e) {
         Action::LaunchExternal(i) => i as i32,
+        Action::Power(p) => match p {
+            demeter::search::Power::Shutdown => -2,
+            demeter::search::Power::Restart => -3,
+            demeter::search::Power::Logout => -4,
+        },
         Action::None => -1,
     }
 }
@@ -132,6 +137,21 @@ pub unsafe extern "C" fn demeter_shortcut(h: *mut DemeterHost, code: i32) {
         _ => return,
     };
     o.shell.event(&Event::Shortcut(s));
+}
+
+/// A modifier+key combination (`mods`: 1 Cmd/Ctrl, 2 Option/Alt, 4 Shift; arrows use the
+/// characters in `seed::combo`). Returns the same codes as `demeter_pointer`.
+#[no_mangle]
+pub unsafe extern "C" fn demeter_combo(h: *mut DemeterHost, mods: u8, codepoint: u32) -> i32 {
+    let Some(o) = host(h) else { return -1 };
+    let Some(c) = char::from_u32(codepoint) else { return -1 };
+    match o.shell.event(&Event::Combo(mods, c)) {
+        Action::LaunchExternal(i) => i as i32,
+        Action::Power(demeter::search::Power::Shutdown) => -2,
+        Action::Power(demeter::search::Power::Restart) => -3,
+        Action::Power(demeter::search::Power::Logout) => -4,
+        Action::None => -1,
+    }
 }
 
 /// The clipboard is shared by all apps; hosts copy it to/from the system clipboard around

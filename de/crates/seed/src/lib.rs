@@ -2,12 +2,16 @@
 pub mod app;
 pub mod canvas;
 pub mod clipboard;
+pub mod daybreak;
+pub mod combo;
 pub mod font;
 pub mod icons;
+pub mod localtime;
 pub mod logo;
 pub mod plist;
 pub mod png;
 pub mod settings;
+pub mod sha256;
 pub mod theme;
 pub mod ui;
 pub mod wallpaper;

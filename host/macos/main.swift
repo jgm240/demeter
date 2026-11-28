@@ -236,6 +236,24 @@ final class DemeterView: NSView {
     override func mouseMoved(with e: NSEvent) { pointer(0, e) }
     override func mouseDragged(with e: NSEvent) { pointer(0, e) }
 
+    /// Report a modifier+key press the shell may have bound (Search, workspaces, snapping).
+    private func combo(_ flags: NSEvent.ModifierFlags, _ e: NSEvent) {
+        var mods: UInt8 = 0
+        if flags.contains(.command) || flags.contains(.control) { mods |= 1 }
+        if flags.contains(.option) { mods |= 2 }
+        if flags.contains(.shift) { mods |= 4 }
+        var cp: UInt32 = 0
+        switch e.keyCode {
+        case 123: cp = 0x2190
+        case 126: cp = 0x2191
+        case 124: cp = 0x2192
+        case 125: cp = 0x2193
+        case 49: cp = 32
+        default: cp = (e.charactersIgnoringModifiers ?? "").lowercased().unicodeScalars.first?.value ?? 0
+        }
+        if cp != 0 { _ = demeter_combo(desktop.host, mods, cp); dirty = true }
+    }
+
     override func keyDown(with e: NSEvent) {
         let flags = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if flags.contains(.command) {
@@ -247,10 +265,11 @@ final class DemeterView: NSView {
             case "s": shortcut(flags.contains(.shift) ? 9 : 4)
             case "w": shortcut(5)
             case "l": shortcut(8)
-            default: super.keyDown(with: e)
+            default: combo(flags, e)
             }
             return
         }
+        if flags.contains(.option) || flags.contains(.control) { combo(flags, e); return }
         if flags.contains(.control) && e.keyCode == 48 { shortcut(flags.contains(.shift) ? 7 : 6); return }  // Ctrl+Tab
         switch e.keyCode {
         case 51: demeter_key(desktop.host, 0)           // delete

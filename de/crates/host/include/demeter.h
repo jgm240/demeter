@@ -28,6 +28,8 @@ void demeter_scroll(DemeterHost *, int32_t x, int32_t y, int32_t lines);
 // 0 copy, 1 cut, 2 paste, 3 select all, 4 save, 5 close window, 6 next window,
 // 7 previous window, 8 AppGrid, 9 screenshot
 void demeter_shortcut(DemeterHost *, int32_t code);
+/* mods: 1 Cmd/Ctrl, 2 Option/Alt, 4 Shift. Returns like demeter_pointer; -2 shut down, -3 restart, -4 log out. */
+int32_t demeter_combo(DemeterHost *, uint8_t mods, uint32_t codepoint);
 void demeter_clipboard_set(const char *text);
 int32_t demeter_clipboard_get(char *buf, size_t cap);
 size_t demeter_screenshot_len(DemeterHost *);

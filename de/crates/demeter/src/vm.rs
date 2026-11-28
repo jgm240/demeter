@@ -111,13 +111,22 @@ fn spawn_input_watcher(dir: PathBuf, tx: mpsc::Sender<Raw>) {
 
 /// Render one frame (shell + pointer) in the framebuffer's byte layout.
 pub fn frame(shell: &mut Shell, input: &Input, info: &FbInfo) -> Vec<u8> {
-    shell.clock_text = clock_text_for(SystemTime::now(), seed::settings::clock24());
+    shell.clock_text = seed::localtime::clock_text(&seed::localtime::now(), seed::settings::clock24());
     let mut c = shell.render();
     draw_cursor(&mut c, input.x, input.y);
     fbdev::encode(&c, info)
 }
 
-pub fn run(cfg: &Config) -> io::Result<()> {
+/// Why `run` returned.
+#[derive(Debug, PartialEq)]
+pub enum Exit {
+    Quit,
+    Shutdown,
+    Restart,
+    Logout,
+}
+
+pub fn run(cfg: &Config) -> io::Result<Exit> {
     let info = wait_for_fb(cfg, 15)?;
     eprintln!("demeter: framebuffer {}x{} {}bpp stride {}", info.w, info.h, info.bpp, info.stride);
     let mut fb = OpenOptions::new().write(true).open(&cfg.fb_dev)?;
@@ -148,15 +157,23 @@ pub fn run(cfg: &Config) -> io::Result<()> {
             Ok(first) => {
                 for r in std::iter::once(first).chain(rx.try_iter().take(512)) {
                     for e in input.handle(&r) {
-                        if let Action::LaunchExternal(i) = shell.event(&e) {
-                            eprintln!("demeter: bundle {} must be launched externally (not in this guest)", i);
+                        match shell.event(&e) {
+                            Action::LaunchExternal(i) => eprintln!("demeter: bundle {} must be launched externally (not in this guest)", i),
+                            Action::Power(p) => {
+                                return Ok(match p {
+                                    crate::search::Power::Shutdown => Exit::Shutdown,
+                                    crate::search::Power::Restart => Exit::Restart,
+                                    crate::search::Power::Logout => Exit::Logout,
+                                })
+                            }
+                            Action::None => {}
                         }
                     }
                 }
                 dirty = true;
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(RecvTimeoutError::Disconnected) => return Ok(Exit::Quit),
         }
         if let Some(png) = shell.take_screenshot() {
             shots += 1;
@@ -166,7 +183,7 @@ pub fn run(cfg: &Config) -> io::Result<()> {
                 Err(e) => eprintln!("demeter: could not save screenshot: {}", e),
             }
         }
-        if dirty || last.elapsed() > Duration::from_secs(1) {
+        if dirty || shell.animating() || last.elapsed() > Duration::from_secs(1) {
             let bytes = frame(&mut shell, &input, &info);
             fb.seek(SeekFrom::Start(0))?;
             fb.write_all(&bytes)?;

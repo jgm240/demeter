@@ -1,6 +1,6 @@
 //! Linux evdev input -> seed events. Pure functions over raw `input_event` records, so it is
 //! testable on any OS. Assumes a US keyboard layout and QEMU-style absolute tablets (0..32767).
-use seed::{Event, Key, Shortcut};
+use seed::{combo, Event, Key, Shortcut};
 
 pub const EV_KEY: u16 = 1;
 pub const EV_REL: u16 = 2;
@@ -84,6 +84,11 @@ pub struct Input {
 }
 
 impl Input {
+    /// Modifier bits for `Event::Combo`.
+    fn mods(&self) -> u8 {
+        (if self.ctrl { combo::CTRL } else { 0 }) | (if self.alt { combo::ALT } else { 0 }) | (if self.shift { combo::SHIFT } else { 0 })
+    }
+
     pub fn new(w: u32, h: u32) -> Self {
         Input { x: w as i32 / 2, y: h as i32 / 2, w: w as i32, h: h as i32, shift: false, caps: false, ctrl: false, alt: false }
     }
@@ -144,6 +149,10 @@ impl Input {
             KEY_TAB => vec![Event::Key(Key::Tab)],
             14 => vec![Event::Key(Key::Backspace)],
             28 | 96 => vec![Event::Key(Key::Enter)],
+            103 | 108 | 105 | 106 if self.ctrl || self.alt => {
+                let k = match code { 103 => combo::UP, 108 => combo::DOWN, 105 => combo::LEFT, _ => combo::RIGHT };
+                vec![Event::Combo(self.mods(), k)]
+            }
             103 => vec![Event::Key(Key::Up)],
             108 => vec![Event::Key(Key::Down)],
             105 => vec![Event::Key(Key::Left)],
@@ -159,10 +168,11 @@ impl Input {
                         's' => Shortcut::Save,
                         'w' => Shortcut::CloseWindow,
                         'l' => Shortcut::Launcher,
-                        _ => return vec![],
+                        other => return vec![Event::Combo(self.mods(), other)],
                     };
                     vec![Event::Shortcut(s)]
                 }
+                Some((lo, _)) if self.alt => vec![Event::Combo(self.mods(), lo)],
                 Some((lo, hi)) => {
                     let upper = if lo.is_ascii_alphabetic() { self.shift ^ self.caps } else { self.shift };
                     vec![Event::Char(if upper { hi } else { lo })]
@@ -268,7 +278,7 @@ mod tests {
         for (code, want) in cases {
             assert_eq!(press(&mut i, code), vec![Event::Shortcut(want)], "code {}", code);
         }
-        assert_eq!(press(&mut i, 48), vec![], "ctrl+b is not bound and must not type 'b'");
+        assert_eq!(press(&mut i, 48), vec![Event::Combo(combo::CTRL, 'b')], "ctrl+b is reported as a combo and must not type 'b'");
         i.handle(&k(KEY_LEFTSHIFT, 1));
         assert_eq!(press(&mut i, 31), vec![Event::Shortcut(Shortcut::Screenshot)]); // ctrl+shift+s
         i.handle(&k(KEY_LEFTSHIFT, 0));

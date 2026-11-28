@@ -14,7 +14,17 @@ fn main() {
         cfg.home = h.into();
     }
     match run(&cfg) {
-        Ok(()) => {}
+        Ok(exit) => {
+            use demeter::vm::Exit;
+            let cmd = match exit {
+                Exit::Shutdown => Some("poweroff"),
+                Exit::Restart => Some("reboot"),
+                _ => None,
+            };
+            if let Some(c) = cmd {
+                let _ = std::process::Command::new("systemctl").arg(c).status();
+            }
+        }
         Err(e) => {
             eprintln!("demeter-session: {}", e);
             std::process::exit(1);
