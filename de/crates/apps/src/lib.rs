@@ -12,6 +12,7 @@ pub mod disks;
 pub mod gallery;
 pub mod grove;
 pub mod kit;
+pub mod lockpw;
 pub mod logs;
 pub mod nursery;
 pub mod pack;
@@ -19,9 +20,12 @@ pub mod petal;
 pub mod roots;
 pub mod snake;
 pub mod settings;
+pub mod settings_more;
 pub mod sprout;
 pub mod stem;
+pub mod stemtabs;
 pub mod sweep;
+pub mod syntax;
 pub mod tasks;
 pub mod timer;
 pub mod welcome;
@@ -60,7 +64,7 @@ pub fn create(id: &str, home: &Path) -> Option<Box<dyn App>> {
     Some(match id {
         "grove" => Box::new(grove::Grove::new(home.to_path_buf())),
         "sprout" => Box::new(sprout::Sprout::new(home.to_path_buf())),
-        "stem" => Box::new(stem::Stem::new(home.to_path_buf())),
+        "stem" => Box::new(stemtabs::StemTabs::new(home.to_path_buf())),
         "tasks" => Box::new(tasks::Tasks::new(Some(home.join(".demeter/tasks.txt")))),
         "petal" => Box::new(petal::Petal::new()),
         "calc" => Box::new(calc::Calc::new()),

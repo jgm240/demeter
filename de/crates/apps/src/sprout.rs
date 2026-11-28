@@ -1,4 +1,5 @@
 //! Sprout: a small text editor with selection, copy/paste, scrolling, and save/open.
+use crate::syntax::{self, Lang, Style};
 use seed::{clipboard, theme, ui, App, Canvas, Color, Event, Key, Rect, Shortcut};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -31,11 +32,64 @@ pub struct Sprout {
     mode: Mode,
     status: Option<String>,
     dragging: bool,
+    lang: Lang,
+    /// Markdown: show formatting (bold, headings, ...) on every line but the one being edited.
+    pub render_md: bool,
+}
+
+/// Draw one line one character at a time, so styling never moves a character off its column.
+fn draw_line(c: &mut Canvas, y: i32, line: &[char], styles: &[Style], rendered: bool) {
+    for (j, ch) in line.iter().enumerate() {
+        if *ch == ' ' && !matches!(styles[j], Style::Code) {
+            continue;
+        }
+        let x = PAD + j as i32 * ADV;
+        let st = styles[j];
+        let mut col = syntax::color(st);
+        let shown = *ch;
+        let (mut bold, mut under) = (false, false);
+        if rendered {
+            match st {
+                Style::Heading | Style::Bold => bold = true,
+                Style::Italic | Style::Link => under = true,
+                Style::Bullet if matches!(*ch, '-' | '*' | '+') => {
+                    c.circle(x + ADV / 2, y + 7, 3, col);
+                    continue;
+                }
+                Style::Marker => col = theme::text_dim().with_alpha_scaled(0.35),
+                _ => {}
+            }
+        } else if st == Style::Marker {
+            col = theme::text_dim();
+        }
+        if st == Style::Code {
+            c.fill_rect(Rect::new(x, y - 2, ADV, LINE_H), theme::panel());
+        }
+        if shown == ' ' {
+            continue;
+        }
+        let s = shown.to_string();
+        c.text(x, y, &s, 2, col);
+        if bold {
+            c.text(x + 1, y, &s, 2, col);
+        }
+        if under {
+            c.fill_rect(Rect::new(x, y + 15, ADV, 1), col);
+        }
+    }
 }
 
 impl Sprout {
+    fn chip_label(&self) -> String {
+        if self.lang == Lang::Markdown {
+            format!("Markdown: {}", if self.render_md { "styled" } else { "source" })
+        } else {
+            syntax::name(self.lang).to_string()
+        }
+    }
+
     pub fn new(home: PathBuf) -> Self {
-        Sprout { lines: vec![vec![]], row: 0, col: 0, anchor: None, scroll: 0, path: None, home, dirty: false, mode: Mode::Edit, status: None, dragging: false }
+        Sprout { lines: vec![vec![]], row: 0, col: 0, anchor: None, scroll: 0, path: None, home, dirty: false, mode: Mode::Edit, status: None, dragging: false, lang: Lang::Plain, render_md: true }
     }
 
     /// Open a text file (up to 1 MB). Problems are shown in the status line, not hidden.
@@ -51,6 +105,7 @@ impl Sprout {
                         s.lines.push(vec![]);
                     }
                     s.path = Some(path.to_path_buf());
+                    s.lang = syntax::detect(Some(path));
                 }
                 Err(e) => s.status = Some(format!("Cannot open: {}", e)),
             },
@@ -232,6 +287,7 @@ impl Sprout {
         match fs::write(&path, body) {
             Ok(()) => {
                 self.status = Some(format!("Saved {}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+                self.lang = syntax::detect(Some(&path));
                 self.path = Some(path);
                 self.dirty = false;
                 self.mode = Mode::Edit;
@@ -324,6 +380,12 @@ impl App for Sprout {
         c.rrect_stroke(head, head.h / 2, theme::border());
         let words = self.text().split_whitespace().count();
         c.text(head.x + 14, (BAR - 14) / 2, &format!("{} lines   {} words", self.lines.len(), words), 2, theme::text_dim());
+        if self.lang != Lang::Plain {
+            let label = self.chip_label();
+            let cw = Canvas::text_width(&label, 2) + 20;
+            ui::pill(c, Rect::new(head.x + head.w - cw - 3, head.y + 3, cw, head.h - 6), theme::accent_soft());
+            c.text(head.x + head.w - cw + 7, (BAR - 14) / 2, &label, 2, theme::accent_dark());
+        }
         ui::card(c, Rect::new(8, BAR + 2, c.w as i32 - 16, c.h as i32 - BAR - FOOT - 2));
 
         let rows = Self::rows();
@@ -335,9 +397,15 @@ impl App for Sprout {
                 c.fill_rect(Rect::new(PAD + from as i32 * ADV, y_of(r) - 2, ((to - from) as i32 * ADV).max(ADV / 2), LINE_H), theme::select());
             }
         }
+        let mut state = false;
+        for l in &self.lines[..self.scroll.min(self.lines.len())] {
+            state = syntax::next_state(self.lang, l, state);
+        }
         for (i, l) in self.lines.iter().enumerate().skip(self.scroll).take(rows) {
-            let s: String = l.iter().collect();
-            c.text(PAD, y_of(i), &s, 2, theme::text());
+            let styles = syntax::styles(self.lang, l, state);
+            let rendered = self.lang == Lang::Markdown && self.render_md && i != self.row;
+            draw_line(c, y_of(i), l, &styles, rendered);
+            state = syntax::next_state(self.lang, l, state);
         }
         if self.row >= self.scroll && self.row < self.scroll + rows && matches!(self.mode, Mode::Edit) {
             c.fill_rect(Rect::new(PAD + self.col as i32 * ADV, y_of(self.row) - 2, 2, 18), theme::accent_dark());
@@ -383,6 +451,11 @@ impl App for Sprout {
             Event::Key(k) => self.key(k),
             Event::Shortcut(s) => self.shortcut(s),
             Event::Scroll(_, _, dy) => self.scroll = (self.scroll as i32 + dy).clamp(0, self.max_scroll() as i32) as usize,
+            Event::Down(x, y) if y < BAR => {
+                if self.lang == Lang::Markdown && x > W as i32 - Canvas::text_width(&self.chip_label(), 2) - 24 {
+                    self.render_md = !self.render_md;
+                }
+            }
             Event::Down(x, y) if y >= BAR && y < H as i32 - FOOT => {
                 let p = self.pos_at(x, y);
                 (self.row, self.col) = p;
@@ -588,6 +661,34 @@ mod tests {
     }
 
     #[test]
+    fn language_follows_the_file_and_markdown_styling_can_be_toggled() {
+        let d = std::env::temp_dir().join(format!("sprout-lang-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("a.rs"), "fn main() { /* hi */ }\n").unwrap();
+        fs::write(d.join("n.md"), "# Title\n\nsome **bold** text\n```\ncode\n```\n").unwrap();
+        let mut rs = Sprout::open(&d.join("a.rs"), d.clone());
+        assert_eq!(rs.lang, Lang::Rust);
+        let mut c = Canvas::new(W, H);
+        rs.draw(&mut c);
+        let mut md = Sprout::open(&d.join("n.md"), d.clone());
+        assert_eq!(md.lang, Lang::Markdown);
+        assert!(md.render_md);
+        md.draw(&mut c);
+        md.event(&Event::Down(W as i32 - 20, 10)); // the chip toggles styled/source
+        assert!(!md.render_md);
+        md.draw(&mut c);
+        md.event(&Event::Down(W as i32 - 20, 10));
+        assert!(md.render_md);
+        let plain = Sprout::new(d.clone());
+        assert_eq!(plain.lang, Lang::Plain);
+        // the cursor line shows its source: moving the cursor does not change the text or panic
+        md.event(&Event::Key(Key::Down));
+        md.draw(&mut c);
+        assert_eq!(md.text().lines().next(), Some("# Title"));
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn draws_selection_scrollbar_and_save_bar_without_panicking() {
         let mut s = typed(&(0..40).map(|i| format!("row {}\n", i)).collect::<String>());
         s.event(&Event::Shortcut(Shortcut::SelectAll));
@@ -597,3 +698,4 @@ mod tests {
         s.draw(&mut c);
     }
 }
+

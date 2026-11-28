@@ -1,14 +1,15 @@
 //! Settings: appearance (light/dark, accent colour), wallpaper, windows and dock, about.
+use crate::settings_more::More;
 use seed::settings as store;
 use seed::{icons, theme, ui, wallpaper, App, Canvas, Color, Event, Key, Rect};
 
 const W: u32 = 660;
-const H: u32 = 440;
+const H: u32 = 520;
 const SIDEBAR: i32 = 172;
 const CX: i32 = 196; // content left edge
 const CW: i32 = 440; // content width
 
-const SECTIONS: [&str; 4] = ["Appearance", "Wallpaper", "Windows", "About"];
+const SECTIONS: [&str; 9] = ["Appearance", "Wallpaper", "Windows", "Dock", "Shortcuts", "Security", "Network", "Time", "About"];
 
 pub const PRESETS: [(&str, Color); 8] = [
     ("Green", Color::rgb(76, 175, 80)),
@@ -28,11 +29,12 @@ pub struct Settings {
     msg: Option<String>,
     thumbs: Vec<(String, Canvas)>,
     thumb_key: (bool, u32),
+    more: More,
 }
 
 impl Settings {
     pub fn new() -> Self {
-        Settings { section: 0, hex: store::to_hex(store::accent()), hex_focus: false, msg: None, thumbs: vec![], thumb_key: (false, u32::MAX) }
+        Settings { section: 0, hex: store::to_hex(store::accent()), hex_focus: false, msg: None, thumbs: vec![], thumb_key: (false, u32::MAX), more: More::new() }
     }
 
     pub fn section(&self) -> usize {
@@ -94,8 +96,19 @@ impl Settings {
                 self.section = i;
                 self.hex_focus = false;
                 self.msg = None;
+                self.more.recording = false;
+                self.more.pw_focus = false;
+                self.more.msg.clear();
+                match SECTIONS[i] {
+                    "Network" => self.more.refresh_network(),
+                    "Time" => self.more.refresh_time(),
+                    _ => {}
+                }
                 return;
             }
+        }
+        if self.more.click(SECTIONS[self.section], x, y) && !(SECTIONS[self.section] == "Windows") {
+            return;
         }
         match self.section {
             0 => {
@@ -148,6 +161,7 @@ impl Settings {
     }
 
     fn type_char(&mut self, ch: char) {
+        self.more.typed(SECTIONS[self.section], ch);
         if self.hex_focus && self.hex.chars().count() < 7 && (ch == '#' || ch.is_ascii_hexdigit()) {
             self.hex.push(ch);
             self.msg = None;
@@ -246,7 +260,9 @@ impl App for Settings {
                     ui::toggle(c, tx, ty, *on);
                 }
                 c.fill_rect(Rect::new(CX + 20, 118, CW - 40, 1), theme::border());
+                self.more.draw(c, "Windows");
             }
+            3..=7 => self.more.draw(c, SECTIONS[self.section]),
             _ => {
                 ui::heading(c, CX, 28, "About", "");
                 ui::card(c, Rect::new(CX, 58, CW, 150));
@@ -259,8 +275,17 @@ impl App for Settings {
         }
     }
 
+    fn wants_combos(&self) -> bool {
+        self.more.recording
+    }
+    fn tick(&mut self, _now: u64) -> bool {
+        self.more.poll()
+    }
     fn event(&mut self, e: &Event) {
         match *e {
+            Event::Combo(m, k) if self.more.recording => self.more.record(m, k),
+            Event::Key(Key::Backspace) if !self.hex_focus => self.more.backspace(SECTIONS[self.section]),
+            Event::Key(Key::Enter) if !self.hex_focus => self.more.enter(SECTIONS[self.section]),
             Event::Down(x, y) => self.click(x, y),
             Event::Char(ch) => self.type_char(ch),
             Event::Key(Key::Backspace) if self.hex_focus => {

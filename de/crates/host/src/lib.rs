@@ -351,17 +351,18 @@ mod tests {
         unsafe {
             let h = create(&format!("{}\n/definitely/missing.app\n\n", ext.display()));
             assert!(!h.is_null());
-            assert_eq!(demeter_bundle_count(h), 10); // 9 Demeter + 1 valid pin
+            let n = demeter_apps::BUILTINS.len() as i32;
+            assert_eq!(demeter_bundle_count(h), n + 1); // every Demeter app + 1 valid pin
             let (mut buf, mut external) = ([0 as c_char; 512], -1i32);
             assert_eq!(demeter_bundle_info(h, 0, buf.as_mut_ptr(), buf.len(), &mut external), 0);
             assert_eq!(external, 0);
             assert!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap().ends_with(".app"));
-            assert_eq!(demeter_bundle_info(h, 9, buf.as_mut_ptr(), buf.len(), &mut external), 0);
+            assert_eq!(demeter_bundle_info(h, n, buf.as_mut_ptr(), buf.len(), &mut external), 0);
             assert_eq!(external, 1);
             assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), ext.to_str().unwrap());
-            assert_eq!(demeter_bundle_info(h, 10, buf.as_mut_ptr(), buf.len(), &mut external), -1);
+            assert_eq!(demeter_bundle_info(h, n + 1, buf.as_mut_ptr(), buf.len(), &mut external), -1);
             assert_eq!(demeter_bundle_info(h, -1, buf.as_mut_ptr(), buf.len(), &mut external), -1);
-            assert_eq!(demeter_bundle_info(h, 9, buf.as_mut_ptr(), 4, &mut external), -1); // too small
+            assert_eq!(demeter_bundle_info(h, n, buf.as_mut_ptr(), 4, &mut external), -1); // too small
             demeter_destroy(h);
         }
         let _ = fs::remove_dir_all(ext.parent().unwrap());
@@ -415,17 +416,18 @@ mod tests {
         unsafe {
             let h = create(&ext.display().to_string());
             // click the pinned external app's dock icon; demeter must ask the host to launch index 8
+            let n = demeter_apps::BUILTINS.len() as i32;
             let mut r = [0i32; 4];
-            assert_eq!(demeter_dock_rect(h, 9, r.as_mut_ptr()), 0);
-            assert_eq!(demeter_pointer(h, 1, r[0] + r[2] / 2, r[1] + r[3] / 2), 9);
-            assert_eq!(demeter_dock_rect(h, 10, r.as_mut_ptr()), -1); // out of range
+            assert_eq!(demeter_dock_rect(h, n, r.as_mut_ptr()), 0);
+            assert_eq!(demeter_pointer(h, 1, r[0] + r[2] / 2, r[1] + r[3] / 2), n);
+            assert_eq!(demeter_dock_rect(h, n + 1, r.as_mut_ptr()), -1); // out of range
             assert_eq!(demeter_dock_rect(h, 0, std::ptr::null_mut()), -1);
             // premultiplied 50%-alpha red becomes straight (255,0,0,128)
             let px = [128u8, 0, 0, 128];
             let rgba: Vec<u8> = px.iter().cycle().take(4 * 4 * 4).cloned().collect();
-            demeter_set_icon(h, 9, rgba.as_ptr(), 4, 4);
+            demeter_set_icon(h, n, rgba.as_ptr(), 4, 4);
             demeter_set_icon(h, -3, rgba.as_ptr(), 4, 4); // bad index ignored
-            demeter_set_icon(h, 9, std::ptr::null(), 4, 4); // null ignored
+            demeter_set_icon(h, n, std::ptr::null(), 4, 4); // null ignored
             demeter_destroy(h);
         }
         let _ = fs::remove_dir_all(ext.parent().unwrap());
@@ -486,7 +488,15 @@ mod tests {
             assert_eq!(demeter_animating(h), 0);
             // opening an app from the dock starts the launch animation (animations are on by default)
             let mut r = [0i32; 4];
-            demeter_dock_rect(h, 0, r.as_mut_ptr());
+            let mut grid = [0i32; 4];
+            demeter_dock_rect(h, -1, grid.as_mut_ptr());
+            // the first bundle that really has a dock icon (not every app is in the dock)
+            for i in 0..demeter_bundle_count(h) {
+                demeter_dock_rect(h, i, r.as_mut_ptr());
+                if r != grid {
+                    break;
+                }
+            }
             demeter_pointer(h, 1, r[0] + 5, r[1] + 5);
             assert_eq!(demeter_animating(h), 1);
             assert_eq!(demeter_animating(std::ptr::null_mut()), 0);
