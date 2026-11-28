@@ -1,4 +1,4 @@
 #!/bin/sh
-# Built-in DemeterOS app: demeter hosts it in-process. Open it from the demeter dock.
-echo "Snake is a built-in DemeterOS app. Launch it from demeter." >&2
+# Built-in DiomedesOS app: diomedes hosts it in-process. Open it from the diomedes dock.
+echo "Snake is a built-in DiomedesOS app. Launch it from diomedes." >&2
 exit 1

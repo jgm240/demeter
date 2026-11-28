@@ -1,16 +1,16 @@
-use demeter::{brand, bundle, demo};
+use diomedes::{brand, bundle, demo};
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
 const USAGE: &str = "\
-demeter - DemeterOS desktop environment (headless prototype)
+diomedes - DiomedesOS desktop environment (headless prototype)
 
 USAGE:
-  demeter --demo <out-dir> [--apps <bundle-dir>]   render a scripted session to PNG frames
-  demeter --list <dir>...                          list .app bundles found in each directory
-  demeter --open <path.app>                        launch an external .app bundle
-  demeter --icons <out-dir>                        write icons (.iconset), logo, boot screen, preview sheet
-  demeter --wallpapers <out-dir> [WxH]             render every wallpaper (light and dark) plus a contact sheet
+  diomedes --demo <out-dir> [--apps <bundle-dir>]   render a scripted session to PNG frames
+  diomedes --list <dir>...                          list .app bundles found in each directory
+  diomedes --open <path.app>                        launch an external .app bundle
+  diomedes --icons <out-dir>                        write icons (.iconset), logo, boot screen, preview sheet
+  diomedes --wallpapers <out-dir> [WxH]             render every wallpaper (light and dark) plus a contact sheet
 ";
 
 fn main() {
@@ -35,7 +35,7 @@ fn main() {
                 let found = bundle::discover(Path::new(dir));
                 println!("{} ({} bundles)", dir, found.len());
                 for b in found {
-                    let kind = if b.builtin.is_some() { "demeter" } else if b.exe.is_some() { "external" } else { "no-exe" };
+                    let kind = if b.builtin.is_some() { "diomedes" } else if b.exe.is_some() { "external" } else { "no-exe" };
                     println!("  {:<28} {:<10} {:<8} {}", b.name, kind, b.version, b.id);
                 }
             }

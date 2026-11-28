@@ -16,7 +16,7 @@ import urllib.parse
 
 from .errors import ApiError, UpdaterError
 
-MARKER = ".demeter-managed"
+MARKER = ".diomedes-managed"
 MAX_DOWNLOAD = 512 << 20      # compressed archive
 MAX_UNPACKED = 2 << 30        # total bytes written
 MAX_FILES = 50000
@@ -24,7 +24,7 @@ CHANNELS = ("stable", "main")
 
 
 def default_dest():
-    return os.path.join(os.path.expanduser("~"), ".demeter", "current")
+    return os.path.join(os.path.expanduser("~"), ".diomedes", "current")
 
 
 def read_marker(dest):
@@ -61,7 +61,7 @@ def check(client, repo, channel, installed_id):
             raise
         tag = r["tag_name"]
         assets = {a["name"]: a for a in r.get("assets", [])}
-        pkg = next((a for n, a in sorted(assets.items()) if n.startswith("demeter-") and n.endswith(".tar.gz")), None)
+        pkg = next((a for n, a in sorted(assets.items()) if n.startswith("diomedes-") and n.endswith(".tar.gz")), None)
         out.update(id=tag, label=tag, ref=tag, asset=pkg, sums=assets.get("SHA256SUMS"), notes=(r.get("name") or ""))
     out["update_available"] = out["id"] != installed_id
     return out
@@ -120,7 +120,7 @@ def safe_extract(archive, dest):
     return files
 
 
-def looks_like_demeter(tree):
+def looks_like_diomedes(tree):
     return all(os.path.exists(os.path.join(tree, p)) for p in ("LICENSE", "NOTICE.md", "README.md"))
 
 
@@ -205,12 +205,12 @@ def install(archive, dest, found, sha256, force=False):
     if os.path.lexists(dest) and read_marker(dest) is None and not force:
         raise UpdaterError("%s exists but was not created by the updater; refusing to replace it "
                            "(choose another --dest, or pass --force)" % dest)
-    staging = tempfile.mkdtemp(prefix=".demeter-staging-", dir=parent)
+    staging = tempfile.mkdtemp(prefix=".diomedes-staging-", dir=parent)
     tree = os.path.join(staging, "tree")
     try:
         safe_extract(archive, tree)
-        if not looks_like_demeter(tree):
-            raise UpdaterError("the download does not look like DemeterOS (LICENSE, NOTICE.md, README.md missing)")
+        if not looks_like_diomedes(tree):
+            raise UpdaterError("the download does not look like DiomedesOS (LICENSE, NOTICE.md, README.md missing)")
         with open(os.path.join(tree, MARKER), "w") as f:
             json.dump({"repo": found["repo"], "channel": found["channel"], "id": found["id"], "label": found["label"],
                        "sha256": sha256, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f, indent=1)

@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.demeter.capture</string>
+	<string>org.diomedes.capture</string>
 	<key>CFBundleName</key>
 	<string>Capture</string>
 	<key>CFBundlePackageType</key>
@@ -18,7 +18,7 @@
 	<string>0.1</string>
 	<key>CFBundleVersion</key>
 	<string>0.1</string>
-	<key>DemeterBuiltin</key>
+	<key>DiomedesBuiltin</key>
 	<string>capture</string>
 </dict>
 </plist>

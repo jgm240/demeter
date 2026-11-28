@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: DemeterOS
+Upstream-Name: DiomedesOS
 Source: https://github.com/jgm240/demeter
 
 Files: *
-Copyright: 2026 DemeterOS contributors
+Copyright: 2026 DiomedesOS contributors
 License: MIT
 
 License: MIT

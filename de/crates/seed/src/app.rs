@@ -1,4 +1,4 @@
-//! Events and the `App` trait every DemeterOS app implements.
+//! Events and the `App` trait every DiomedesOS app implements.
 use crate::canvas::Canvas;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

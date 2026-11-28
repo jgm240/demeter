@@ -1,8 +1,8 @@
 # Roadmap
 
 - [x] **M0** Repo scaffold
-- [x] **M1** DemeterOS Shell prototype (headless), starter apps, bundle format and tool
-- [x] **M2** DemeterOS Shell in a native macOS window (`tools/host/run.sh`), see HOST.md
+- [x] **M1** DiomedesOS Shell prototype (headless), starter apps, bundle format and tool
+- [x] **M2** DiomedesOS Shell in a native macOS window (`tools/host/run.sh`), see HOST.md
 - [x] **M3** Linux preview VM, Settings, themes, 3D wallpapers, window animations
 - [x] **M4** Updater for the private repository, with rollback
 - [x] **M5** Rebased on Debian: installer, Debian packages, live-build recipe (written, see status)

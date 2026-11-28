@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""oapp: create, check and sign .app bundles for DemeterOS.
+"""oapp: create, check and sign .app bundles for DiomedesOS.
 
-  oapp.py new --builtin grove --name Grove --out apps/     # in-process demeter app
+  oapp.py new --builtin grove --name Grove --out apps/     # in-process diomedes app
   oapp.py new --exe ./mytool --name MyTool --id org.me.mytool --out apps/   # external app
   oapp.py check apps/Grove.app
   oapp.py icon apps/Grove.app build/icons/grove.icns
@@ -16,8 +16,8 @@ import subprocess
 import sys
 
 STUB = """#!/bin/sh
-# Built-in DemeterOS app: demeter hosts it in-process. Open it from the demeter dock.
-echo "{name} is a built-in DemeterOS app. Launch it from demeter." >&2
+# Built-in DiomedesOS app: diomedes hosts it in-process. Open it from the diomedes dock.
+echo "{name} is a built-in DiomedesOS app. Launch it from diomedes." >&2
 exit 1
 """
 REQUIRED = ["CFBundleName", "CFBundleIdentifier", "CFBundleExecutable", "CFBundlePackageType"]
@@ -43,14 +43,14 @@ def create(out, name, builtin=None, exe=None, bundle_id=None, version="0.1"):
     info = {
         "CFBundleName": name,
         "CFBundleDisplayName": name,
-        "CFBundleIdentifier": bundle_id or "org.demeter.%s" % (builtin or exe_name),
+        "CFBundleIdentifier": bundle_id or "org.diomedes.%s" % (builtin or exe_name),
         "CFBundleExecutable": exe_name,
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": version,
     }
     if builtin:
-        info["DemeterBuiltin"] = builtin
+        info["DiomedesBuiltin"] = builtin
     with open(os.path.join(app, "Contents", "Info.plist"), "wb") as f:
         plistlib.dump(info, f, fmt=plistlib.FMT_XML)
     return app

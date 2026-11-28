@@ -7,9 +7,9 @@ import unittest
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from demeter_installer import disks, main as m, plan  # noqa: E402
-from demeter_installer.disks import GIB, Disk  # noqa: E402
-from demeter_installer.runner import Runner  # noqa: E402
+from diomedes_installer import disks, main as m, plan  # noqa: E402
+from diomedes_installer.disks import GIB, Disk  # noqa: E402
+from diomedes_installer.runner import Runner  # noqa: E402
 
 GOOD = Disk("/dev/vda", 64 * GIB, "Virtual disk", False, False, [])
 
@@ -121,12 +121,12 @@ class PlanTests(unittest.TestCase):
     def test_both_grub_installs_and_branding(self):
         gi = [c for c in self.cmds if "grub-install" in c]
         self.assertEqual(len(gi), 2)
-        self.assertIn("--bootloader-id=DemeterOS", gi[0])
+        self.assertIn("--bootloader-id=DiomedesOS", gi[0])
         self.assertIn("--removable", gi[1])
         w = {s.write(None)[0]: s.write(None)[1] for s in self.steps if s.write and "fstab" not in s.why}
-        self.assertIn('GRUB_DISTRIBUTOR="DemeterOS"', w["/target/etc/default/grub.d/demeter.cfg"])
+        self.assertIn('GRUB_DISTRIBUTOR="DiomedesOS"', w["/target/etc/default/grub.d/diomedes.cfg"])
         osr = w["/target/usr/lib/os-release"]
-        self.assertIn("ID=demeteros", osr)
+        self.assertIn("ID=diomedesos", osr)
         self.assertIn("ID_LIKE=debian", osr)
         self.assertIn("based on Debian", osr)
         self.assertIn(["chroot", "/target", "dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release"], self.cmds)
@@ -152,14 +152,14 @@ class PlanTests(unittest.TestCase):
         cmds = argvs(plan.build_plan(opts(disk=d, base_only=True)))
         self.assertIn(["mount", "/dev/nvme0n1p2", "/target"], cmds)
 
-    def test_demeter_packages_are_installed_from_the_payload(self):
+    def test_diomedes_packages_are_installed_from_the_payload(self):
         with tempfile.TemporaryDirectory() as dirpath:
-            open(os.path.join(dirpath, "demeter-desktop_0.1_all.deb"), "w").close()
+            open(os.path.join(dirpath, "diomedes-desktop_0.1_all.deb"), "w").close()
             steps = plan.build_plan(opts(payload_dir=dirpath))
             cmds = argvs(steps)
-            self.assertTrue(any("demeter-*.deb" in " ".join(c) and "apt-get" in " ".join(c) for c in cmds))
-            self.assertIn(["chroot", "/target", "systemctl", "enable", "demeter-session@ada.service"], cmds)
-        self.assertNotIn(["chroot", "/target", "systemctl", "enable", "demeter-session@ada.service"], self.cmds)
+            self.assertTrue(any("diomedes-*.deb" in " ".join(c) and "apt-get" in " ".join(c) for c in cmds))
+            self.assertIn(["chroot", "/target", "systemctl", "enable", "diomedes-session@ada.service"], cmds)
+        self.assertNotIn(["chroot", "/target", "systemctl", "enable", "diomedes-session@ada.service"], self.cmds)
 
     def test_fstab_text(self):
         t = plan.fstab("RRR", "EEE", "ext4", "SSS")

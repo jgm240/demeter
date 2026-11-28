@@ -1,4 +1,4 @@
-//! demeter: DemeterOS's desktop environment (shell, window manager, bundle support).
+//! diomedes: DiomedesOS's desktop environment (shell, window manager, bundle support).
 pub mod brand;
 pub mod bundle;
 pub mod demo;

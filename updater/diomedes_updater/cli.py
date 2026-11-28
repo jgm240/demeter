@@ -13,11 +13,11 @@ EXIT_UPDATE_AVAILABLE = 10
 
 
 def build_parser():
-    ap = argparse.ArgumentParser(prog="demeter_updater",
-                                 description="Update DemeterOS from its private GitHub repository.")
+    ap = argparse.ArgumentParser(prog="diomedes_updater",
+                                 description="Update DiomedesOS from its private GitHub repository.")
     ap.add_argument("--version", action="version", version=__version__)
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--repo", default=os.environ.get("DEMETER_REPO", DEFAULT_REPO), help="owner/name")
+    common.add_argument("--repo", default=os.environ.get("DIOMEDES_REPO", DEFAULT_REPO), help="owner/name")
     common.add_argument("--dest", default=update.default_dest(), help="install folder (default: %(default)s)")
     common.add_argument("--no-gh", action="store_true", help="do not borrow the GitHub CLI's login")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -25,7 +25,7 @@ def build_parser():
     p = sub.add_parser("login", parents=[common], help="sign in and save a token")
     p.add_argument("--with-token", action="store_true", help="read the token from stdin")
     p.add_argument("--device", action="store_true", help="GitHub device login (needs --client-id)")
-    p.add_argument("--client-id", default=os.environ.get("DEMETER_OAUTH_CLIENT_ID"))
+    p.add_argument("--client-id", default=os.environ.get("DIOMEDES_OAUTH_CLIENT_ID"))
     sub.add_parser("logout", parents=[common], help="forget the saved token")
     sub.add_parser("status", parents=[common], help="who you are signed in as and what is installed")
     p = sub.add_parser("check", parents=[common], help="look for an update (exit code 10 if there is one)")
@@ -42,14 +42,14 @@ def build_parser():
 
 def _client(a, home, env):
     token, source = auth.resolve(home, use_gh=not a.no_gh, env=env)
-    return Client(token, api_base=env.get("DEMETER_API_BASE", API)), source
+    return Client(token, api_base=env.get("DIOMEDES_API_BASE", API)), source
 
 
 def cmd_login(a, home, env, out):
     if a.device:
         if not a.client_id:
-            raise UpdaterError("--device needs the client id of a GitHub OAuth app (--client-id or DEMETER_OAUTH_CLIENT_ID)")
-        token = auth.device_login(a.client_id, base=env.get("DEMETER_OAUTH_BASE", "https://github.com"), out=out)
+            raise UpdaterError("--device needs the client id of a GitHub OAuth app (--client-id or DIOMEDES_OAUTH_CLIENT_ID)")
+        token = auth.device_login(a.client_id, base=env.get("DIOMEDES_OAUTH_BASE", "https://github.com"), out=out)
     elif a.with_token:
         token = sys.stdin.readline().strip()
     else:
@@ -59,7 +59,7 @@ def cmd_login(a, home, env, out):
         out("Best: a fine-grained token for just this repo with read-only 'Contents'.")
         token = getpass.getpass("Token (hidden): ").strip()
     auth.check_shape(token)
-    info = Client(token, api_base=env.get("DEMETER_API_BASE", API)).get_json("/repos/%s" % a.repo)
+    info = Client(token, api_base=env.get("DIOMEDES_API_BASE", API)).get_json("/repos/%s" % a.repo)
     auth.save_token(home, token)           # only saved once GitHub confirmed it can see the repo
     out("Signed in: can read %s (%s). Token saved to %s" % (info.get("full_name", a.repo),
         "private" if info.get("private") else "public", os.path.join(home, "token")))
@@ -68,7 +68,7 @@ def cmd_login(a, home, env, out):
 
 def cmd_logout(a, home, env, out):
     out("Token removed." if auth.clear_token(home) else "No saved token.")
-    out("(DEMETER_TOKEN and the GitHub CLI login, if any, are untouched.)")
+    out("(DIOMEDES_TOKEN and the GitHub CLI login, if any, are untouched.)")
     return 0
 
 
@@ -122,7 +122,7 @@ def cmd_update(a, home, env, out):
             out("Cancelled.")
             return 1
     with update.Lock(os.path.join(home, "lock")):
-        with tempfile.TemporaryDirectory(prefix="demeter-update-") as work:
+        with tempfile.TemporaryDirectory(prefix="diomedes-update-") as work:
             path, sha, verified = update.fetch(client, found, work, a.sha256)
             update.install(path, a.dest, found, sha, force=a.force)
     out("Installed %s. SHA-256 %s" % (found["label"], sha))
@@ -145,7 +145,7 @@ COMMANDS = {"login": cmd_login, "logout": cmd_logout, "status": cmd_status, "che
 def main(argv=None, env=None, out=print):
     env = dict(os.environ) if env is None else env
     a = build_parser().parse_args(argv)
-    home = env.get("DEMETER_UPDATER_HOME") or auth.default_home()
+    home = env.get("DIOMEDES_UPDATER_HOME") or auth.default_home()
     try:
         return COMMANDS[a.cmd](a, home, env, out)
     except UpdaterError as e:

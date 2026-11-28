@@ -1,8 +1,8 @@
 [package]
-name = "demeter"
+name = "diomedes"
 version = "0.1.0"
 edition = "2021"
 
 [dependencies]
 seed = { path = "../seed" }
-demeter-apps = { path = "../apps" }
+diomedes-apps = { path = "../apps" }

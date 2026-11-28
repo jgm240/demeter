@@ -1,7 +1,7 @@
-//! demeter-vm: the guest-side program for the QEMU preview. Runs as PID 1 inside a tiny Linux
-//! initramfs (mounts, loads kernel modules), then serves the demeter desktop on /dev/fb0.
+//! diomedes-vm: the guest-side program for the QEMU preview. Runs as PID 1 inside a tiny Linux
+//! initramfs (mounts, loads kernel modules), then serves the diomedes desktop on /dev/fb0.
 //! Not Darwin: this is a preview of the desktop and apps on Linux.
-use demeter::vm::{run, Config};
+use diomedes::vm::{run, Config};
 
 #[cfg(target_os = "linux")]
 mod init {
@@ -22,7 +22,7 @@ mod init {
     fn mount_fs(fstype: &str, target: &str) {
         let (s, t, f) = (CString::new(fstype).unwrap(), CString::new(target).unwrap(), CString::new(fstype).unwrap());
         if unsafe { mount(s.as_ptr(), t.as_ptr(), f.as_ptr(), 0, std::ptr::null()) } != 0 {
-            eprintln!("demeter-init: mount {} on {}: {}", fstype, target, std::io::Error::last_os_error());
+            eprintln!("diomedes-init: mount {} on {}: {}", fstype, target, std::io::Error::last_os_error());
         }
     }
 
@@ -36,12 +36,12 @@ mod init {
                     let r = unsafe { syscall(SYS_FINIT_MODULE, f.as_raw_fd() as c_long, empty.as_ptr(), 0 as c_long) };
                     let err = std::io::Error::last_os_error();
                     if r != 0 && err.raw_os_error() != Some(17) {
-                        eprintln!("demeter-init: {}: {}", path, err); // 17 = EEXIST (already loaded)
+                        eprintln!("diomedes-init: {}: {}", path, err); // 17 = EEXIST (already loaded)
                     } else {
-                        eprintln!("demeter-init: loaded {}", path);
+                        eprintln!("diomedes-init: loaded {}", path);
                     }
                 }
-                Err(e) => eprintln!("demeter-init: {}: {}", path, e),
+                Err(e) => eprintln!("diomedes-init: {}: {}", path, e),
             }
         }
     }
@@ -71,7 +71,7 @@ fn main() {
         init::setup();
     }
     let result = run(&Config::default());
-    eprintln!("demeter-vm: exited: {:?}", result);
+    eprintln!("diomedes-vm: exited: {:?}", result);
     if is_init {
         init::poweroff();
     }
@@ -80,6 +80,6 @@ fn main() {
 #[cfg(not(target_os = "linux"))]
 fn main() {
     let _ = (run, Config::default);
-    eprintln!("demeter-vm runs inside the Linux guest; build it with --target aarch64-unknown-linux-musl (see docs/VM.md)");
+    eprintln!("diomedes-vm runs inside the Linux guest; build it with --target aarch64-unknown-linux-musl (see docs/VM.md)");
     std::process::exit(2);
 }

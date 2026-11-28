@@ -1,5 +1,5 @@
-//! DemeterOS's built-in apps. Each is a `seed::App`; `create` maps a bundle's
-//! `DemeterBuiltin` id to an instance.
+//! DiomedesOS's built-in apps. Each is a `seed::App`; `create` maps a bundle's
+//! `DiomedesBuiltin` id to an instance.
 use seed::App;
 use std::path::Path;
 
@@ -66,7 +66,7 @@ pub fn create(id: &str, home: &Path) -> Option<Box<dyn App>> {
         "grove" => Box::new(grove::Grove::new(home.to_path_buf())),
         "sprout" => Box::new(sprout::Sprout::new(home.to_path_buf())),
         "stem" => Box::new(stemtabs::StemTabs::new(home.to_path_buf())),
-        "tasks" => Box::new(tasks::Tasks::new(Some(home.join(".demeter/tasks.txt")))),
+        "tasks" => Box::new(tasks::Tasks::new(Some(home.join(".diomedes/tasks.txt")))),
         "petal" => Box::new(petal::Petal::new()),
         "calc" => Box::new(calc::Calc::new()),
         "clock" => Box::new(clock::Clock::new()),
@@ -75,7 +75,7 @@ pub fn create(id: &str, home: &Path) -> Option<Box<dyn App>> {
         "roots" => Box::new(roots::Roots::new()),
         "disks" => Box::new(disks::Disks::new()),
         "logs" => Box::new(logs::Logs::new()),
-        "calendar" => Box::new(calendar::Calendar::new(Some(home.join(".demeter/calendar.txt")))),
+        "calendar" => Box::new(calendar::Calendar::new(Some(home.join(".diomedes/calendar.txt")))),
         "timer" => Box::new(timer::Timer::new()),
         "welcome" => Box::new(welcome::Welcome::new()),
         "nursery" => Box::new(nursery::Nursery::new()),

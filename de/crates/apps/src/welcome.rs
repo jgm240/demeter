@@ -43,7 +43,7 @@ impl App for Welcome {
     }
     fn draw(&mut self, c: &mut Canvas) {
         c.fill(theme::bg());
-        kit::header(c, "Welcome to DemeterOS", "");
+        kit::header(c, "Welcome to DiomedesOS", "");
         let logo = seed::icons::logo(64);
         c.blit(&logo, 24, HEAD + 10);
         c.text(104, HEAD + 18, "A small, friendly desktop,", 2, theme::text());

@@ -1,5 +1,5 @@
 [Unit]
-Description=DemeterOS desktop session for %i
+Description=DiomedesOS desktop session for %i
 After=systemd-user-sessions.service systemd-logind.service getty@tty1.service
 Conflicts=getty@tty1.service
 Wants=systemd-logind.service
@@ -16,8 +16,8 @@ StandardOutput=journal
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
-Environment=DEMETER_APPS=/usr/share/demeter/apps
-ExecStart=/usr/bin/demeter-session
+Environment=DIOMEDES_APPS=/usr/share/diomedes/apps
+ExecStart=/usr/bin/diomedes-session
 Restart=always
 RestartSec=2
 

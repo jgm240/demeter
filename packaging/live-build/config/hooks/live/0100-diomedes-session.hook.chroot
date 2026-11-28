@@ -1,0 +1,6 @@
+#!/bin/sh
+# Start the DiomedesOS desktop for the live user, and let that user run the installer without a password.
+set -e
+systemctl enable diomedes-session@diomedes.service || true
+echo 'diomedes ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-diomedes-live
+chmod 0440 /etc/sudoers.d/90-diomedes-live

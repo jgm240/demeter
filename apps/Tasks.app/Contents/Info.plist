@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.demeter.tasks</string>
+	<string>org.diomedes.tasks</string>
 	<key>CFBundleName</key>
 	<string>Tasks</string>
 	<key>CFBundlePackageType</key>
@@ -18,7 +18,7 @@
 	<string>0.1</string>
 	<key>CFBundleVersion</key>
 	<string>0.1</string>
-	<key>DemeterBuiltin</key>
+	<key>DiomedesBuiltin</key>
 	<string>tasks</string>
 </dict>
 </plist>

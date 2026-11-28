@@ -3,26 +3,26 @@
 version = 4
 
 [[package]]
-name = "demeter"
+name = "diomedes"
 version = "0.1.0"
 dependencies = [
- "demeter-apps",
+ "diomedes-apps",
  "seed",
 ]
 
 [[package]]
-name = "demeter-apps"
+name = "diomedes-apps"
 version = "0.1.0"
 dependencies = [
  "seed",
 ]
 
 [[package]]
-name = "demeter-host"
+name = "diomedes-host"
 version = "0.1.0"
 dependencies = [
- "demeter",
- "demeter-apps",
+ "diomedes",
+ "diomedes-apps",
  "seed",
 ]
 

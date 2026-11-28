@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.demeter.petal</string>
+	<string>org.diomedes.petal</string>
 	<key>CFBundleName</key>
 	<string>Petal</string>
 	<key>CFBundlePackageType</key>
@@ -18,7 +18,7 @@
 	<string>0.1</string>
 	<key>CFBundleVersion</key>
 	<string>0.1</string>
-	<key>DemeterBuiltin</key>
+	<key>DiomedesBuiltin</key>
 	<string>petal</string>
 </dict>
 </plist>

@@ -3,7 +3,7 @@
 
 Looks for (1) Apple executables (Mach-O / universal binaries), (2) installer or system images
 and Apple bundle names, (3) bundle identifiers under com.apple., and (4) Apple product names that
-are on Apple's trademark list and must not be used as DemeterOS feature or app names.
+are on Apple's trademark list and must not be used as DiomedesOS feature or app names.
 NOTICE.md and this script are exempt because they have to name them.
 
   python3 tools/check-no-apple.py [root]      exit status 1 if anything is found

@@ -1,7 +1,7 @@
-# DemeterOS Shell on macOS (host window)
+# DiomedesOS Shell on macOS (host window)
 
-Runs DemeterOS Shell in a normal window under the host's own window manager. This is a
-development and preview tool; it is not part of DemeterOS itself. It needs Xcode's command-line
+Runs DiomedesOS Shell in a normal window under the host's own window manager. This is a
+development and preview tool; it is not part of DiomedesOS itself. It needs Xcode's command-line
 tools to build (for `swiftc`). The Swift front-end (`host/macos/main.swift`) only owns the
 window, mouse and keyboard; all desktop logic is in the Rust core.
 
@@ -16,21 +16,21 @@ Full screen: View > Enter Full Screen (⌃⌘F) for a desktop-like experience.
 
 ## What works
 
-- All DemeterOS apps run inside DemeterOS Shell windows. Grove and Stem work on your real home folder.
+- All DiomedesOS apps run inside DiomedesOS Shell windows. Grove and Stem work on your real home folder.
 - Apps you add with `--pin` sit after the separator in the dock. Clicking one opens it with the
-  host system, as its own window outside DemeterOS Shell. Nothing is pinned by default.
+  host system, as its own window outside DiomedesOS Shell. Nothing is pinned by default.
 - Resizable window; the clock shows local time (12 or 24 hour, from Settings).
 
 ## Limits
 
 - The host system still draws its own menu bar and dock around the window.
-- Pinned apps are not embedded in DemeterOS Shell.
+- Pinned apps are not embedded in DiomedesOS Shell.
 - The picture is software-rendered and scaled up with crisp pixels on high-DPI screens.
-- Tasks saves to `~/.demeter/tasks.txt`; Stem runs real shell commands.
+- Tasks saves to `~/.diomedes/tasks.txt`; Stem runs real shell commands.
 
 ## How it fits together
 
-`de/crates/host` exposes a small C interface (`de/crates/host/include/demeter.h`) over the Rust
-shell: create, resize, pointer/key events, `demeter_render` (RGBA frame), bundle info, icons.
+`de/crates/host` exposes a small C interface (`de/crates/host/include/diomedes.h`) over the Rust
+shell: create, resize, pointer/key events, `diomedes_render` (RGBA frame), bundle info, icons.
 The Swift app calls it from a 30 fps timer and an `NSView`. `--snapshot out.png` renders the real
 view headlessly, which is how it is tested without a display.

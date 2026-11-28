@@ -1,4 +1,4 @@
-//! Setting the lock-screen password from Settings (the shell checks it; see demeter::lock).
+//! Setting the lock-screen password from Settings (the shell checks it; see diomedes::lock).
 use seed::{settings, sha256};
 
 pub fn set(pw: &str) {

@@ -88,7 +88,7 @@ class CpioTests(unittest.TestCase):
         if not shutil.which("cpio"):
             self.skipTest("no cpio")
         with tempfile.TemporaryDirectory() as d:
-            exe = os.path.join(d, "demeter-vm")
+            exe = os.path.join(d, "diomedes-vm")
             open(exe, "wb").write(b"\x7fELF")
             apps = os.path.join(d, "apps")
             os.makedirs(os.path.join(apps, "Calc.app/Contents"))
@@ -144,14 +144,14 @@ class ApkTests(unittest.TestCase):
             # the fake apk only has evdev; ask for just that
             b.REQUIRED_MODULES, saved = ["virtio_pci", "evdev"], b.REQUIRED_MODULES
             try:
-                self.assertEqual(b.main(["--apk", apk, "--demeter-vm", exe, "--apps", d, "--out", out]), 0)
+                self.assertEqual(b.main(["--apk", apk, "--diomedes-vm", exe, "--apps", d, "--out", out]), 0)
                 self.assertEqual(open(os.path.join(out, "Image"), "rb").read(), b"KERNEL")
                 got = parse_newc(gzip.decompress(open(os.path.join(out, "initramfs.cpio.gz"), "rb").read()))
                 self.assertEqual(got["modules/evdev.ko"][1], b"EVDEV")
                 with open(apk, "ab") as f:  # tamper: the pinned hash must catch it
                     f.write(b"x")
                 with self.assertRaises(SystemExit):
-                    b.main(["--apk", apk, "--demeter-vm", exe, "--apps", d, "--out", out])
+                    b.main(["--apk", apk, "--diomedes-vm", exe, "--apps", d, "--out", out])
             finally:
                 b.REQUIRED_MODULES = saved
 

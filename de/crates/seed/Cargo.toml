@@ -2,4 +2,4 @@
 name = "seed"
 version = "0.1.0"
 edition = "2021"
-description = "DemeterOS UI toolkit: software canvas, bitmap font, events, PNG, plist"
+description = "DiomedesOS UI toolkit: software canvas, bitmap font, events, PNG, plist"

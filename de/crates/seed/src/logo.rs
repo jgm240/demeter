@@ -1,8 +1,8 @@
-//! The DemeterOS logo set, drawn in code (no fonts, no image files): the mark, a geometric
-//! "DemeterOS" wordmark, horizontal and stacked lockups, favicons, the boot logo and a social card.
+//! The DiomedesOS logo set, drawn in code (no fonts, no image files): the mark, a geometric
+//! "DiomedesOS" wordmark, horizontal and stacked lockups, favicons, the boot logo and a social card.
 //!
 //! The mark is a lowercase **c** drawn as a thick ring, with a leaf growing out of its opening:
-//! the "c" of demeter, and a seedling. Everything is authored in grid units and rendered
+//! the "c" of diomedes, and a seedling. Everything is authored in grid units and rendered
 //! supersampled so edges are smooth at any size.
 use crate::canvas::{Canvas, Color, Rect};
 
@@ -182,7 +182,7 @@ pub fn mark_svg() -> String {
     let (yt, yb, xr) = (50.0 - D_R, 50.0 + D_R, D_X + D_FLAT);
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" width=\"512\" height=\"512\">\n\
-         <title>DemeterOS</title>\n\
+         <title>DiomedesOS</title>\n\
          <defs>\n\
          <linearGradient id=\"ring\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"{bottom:.1}\" x2=\"0\" y2=\"{top:.1}\">\n\
          <stop offset=\"0\" stop-color=\"{d}\"/><stop offset=\"0.5\" stop-color=\"{m}\"/><stop offset=\"1\" stop-color=\"{l}\"/>\n\
@@ -240,6 +240,24 @@ fn letter(ch: char) -> Option<(Vec<S>, f32)> {
         'D' => (vec![Line(0.0, -15.2, 0.0, 0.0), Line(0.0, -15.2, 3.0, -15.2), Arc(3.0, -7.6, 7.6, 0.0, 180.0), Line(3.0, 0.0, 0.0, 0.0)], 10.6),
         'e' => (vec![Line(0.0, -5.0, 10.0, -5.0), Arc(5.0, -5.0, 5.0, 90.0, -230.0)], 10.0),
         'm' => (vec![Line(0.0, -10.0, 0.0, 0.0), Arc(4.0, -6.0, 4.0, 270.0, 450.0), Line(8.0, -6.0, 8.0, 0.0), Arc(12.0, -6.0, 4.0, 270.0, 450.0), Line(16.0, -6.0, 16.0, 0.0)], 16.0),
+        'd' => (vec![Arc(5.0, -5.0, 5.0, 0.0, 360.0), Line(10.0, -16.0, 10.0, 0.0)], 10.0),
+        's' => {
+            let mut v = vec![];
+            let bowl = |v: &mut Vec<S>, cy: f32, from: f32, to: f32| {
+                let n = 20;
+                let pt = |i: i32| {
+                    let t = (from + (to - from) * i as f32 / n as f32).to_radians();
+                    (4.0 + 2.6 * t.cos(), cy + 2.6 * t.sin())
+                };
+                for i in 0..n {
+                    let (a, b) = (pt(i), pt(i + 1));
+                    v.push(Line(a.0, a.1, b.0, b.1));
+                }
+            };
+            bowl(&mut v, -7.4, -30.0, -270.0);
+            bowl(&mut v, -2.6, -90.0, 150.0);
+            (v, 8.0)
+        }
         'O' => (vec![Arc(7.6, -7.6, 7.6, 0.0, 360.0)], 15.2),
         'S' => {
             // two bowls joined at the waist, drawn as short strokes (screen angles, y grows down)
@@ -300,14 +318,14 @@ fn draw_text(c: &mut Canvas, x: f32, y: f32, k: f32, s: &str, colour: &dyn Fn(us
     }
 }
 
-const NAME: &str = "DemeterOS";
+const NAME: &str = "DiomedesOS";
 
 /// The D and the "OS" take the accent colour.
 fn name_colour(ink: C, accent: C) -> impl Fn(usize) -> C {
-    move |i| if i == 0 || i >= 7 { accent } else { ink }
+    move |i| if i == 0 || i >= 8 { accent } else { ink }
 }
 
-/// The "DemeterOS" wordmark, `height` px tall including ascender room (transparent background).
+/// The "DiomedesOS" wordmark, `height` px tall including ascender room (transparent background).
 pub fn wordmark(height: u32, ink: C, accent: C) -> Canvas {
     let k0 = height as f32 / BOX_H;
     let w = (text_units(NAME) * k0).ceil() as u32 + 1;

@@ -1,6 +1,6 @@
-//! Writes DemeterOS's branding assets: per-app `.iconset` folders (for `iconutil`), the logo,
+//! Writes DiomedesOS's branding assets: per-app `.iconset` folders (for `iconutil`), the logo,
 //! the boot screen, and a preview sheet.
-use demeter_apps::BUILTINS;
+use diomedes_apps::BUILTINS;
 use seed::logo::{self, Scheme};
 use seed::{icons, settings, wallpaper, Canvas, Color, Rect};
 use std::fs;

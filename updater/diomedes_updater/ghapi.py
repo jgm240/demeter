@@ -63,7 +63,7 @@ class Client:
             check_transport(url)
             req = urllib.request.Request(url, headers={
                 "Accept": accept,
-                "User-Agent": "demeter-updater",
+                "User-Agent": "diomedes-updater",
                 "X-GitHub-Api-Version": "2022-11-28",
             })
             if self.token and origin(url) == origin(self.api_base):

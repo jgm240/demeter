@@ -1,4 +1,4 @@
-//! Installer: a step-by-step front end for the DemeterOS installer (`installer/` in the repo).
+//! Installer: a step-by-step front end for the DiomedesOS installer (`installer/` in the repo).
 //! It picks a disk and account details, asks you to confirm by typing the disk name, then runs
 //! the installer and shows its output. It only changes a disk when it is running from the live
 //! system (`/run/live/medium` exists); anywhere else it shows what it would do.
@@ -68,7 +68,7 @@ pub fn parse_lsblk(text: &str) -> Vec<DiskInfo> {
 
 /// Where the installer package lives (the live image puts it on the medium).
 pub fn installer_dir() -> Option<std::path::PathBuf> {
-    ["/run/live/medium/demeter/installer", "/usr/share/demeter/installer", "./installer"].iter().map(std::path::PathBuf::from).find(|p| p.join("demeter_installer").is_dir())
+    ["/run/live/medium/diomedes/installer", "/usr/share/diomedes/installer", "./installer"].iter().map(std::path::PathBuf::from).find(|p| p.join("diomedes_installer").is_dir())
 }
 
 pub struct System;
@@ -88,7 +88,7 @@ impl Backend for System {
                 let _ = tx.send(Msg::Done(Err("installer files not found".into())));
                 return;
             };
-            let mut args: Vec<String> = vec!["python3".into(), dir.join("demeter_installer").to_string_lossy().into_owned(), "--yes".into(), "--disk".into(), cfg.disk.clone(), "--username".into(), cfg.username.clone(), "--hostname".into(), cfg.hostname.clone(), "--password-stdin".into()];
+            let mut args: Vec<String> = vec!["python3".into(), dir.join("diomedes_installer").to_string_lossy().into_owned(), "--yes".into(), "--disk".into(), cfg.disk.clone(), "--username".into(), cfg.username.clone(), "--hostname".into(), cfg.hostname.clone(), "--password-stdin".into()];
             if cfg.execute {
                 args.extend(["--execute".into(), "--confirm-erase".into(), cfg.disk.clone()]);
             }
@@ -156,7 +156,7 @@ pub struct Installer {
 
 fn valid_user(u: &str) -> bool {
     let b = u.as_bytes();
-    !b.is_empty() && b.len() <= 32 && (b[0].is_ascii_lowercase() || b[0] == b'_') && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-') && !["root", "daemon", "bin", "sys", "nobody", "demeter"].contains(&u)
+    !b.is_empty() && b.len() <= 32 && (b[0].is_ascii_lowercase() || b[0] == b'_') && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-') && !["root", "daemon", "bin", "sys", "nobody", "diomedes"].contains(&u)
 }
 fn valid_host(h: &str) -> bool {
     !h.is_empty() && h.len() <= 63 && !h.starts_with('-') && !h.ends_with('-') && h.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
@@ -169,7 +169,7 @@ impl Installer {
 
     pub fn with_backend(be: Arc<dyn Backend>) -> Self {
         let live = be.live();
-        Installer { be, step: Step::Intro, disks: vec![], sel: None, user: String::new(), host: "demeter".into(), pass: String::new(), pass2: String::new(), field: Field::User, confirm: String::new(), log: vec![], rx: None, error: None, note: String::new(), live, progress: 0.0, req: None }
+        Installer { be, step: Step::Intro, disks: vec![], sel: None, user: String::new(), host: "diomedes".into(), pass: String::new(), pass2: String::new(), field: Field::User, confirm: String::new(), log: vec![], rx: None, error: None, note: String::new(), live, progress: 0.0, req: None }
     }
 
     pub fn selected(&self) -> Option<&DiskInfo> {
@@ -264,7 +264,7 @@ impl Installer {
                     self.progress = 1.0;
                     self.step = Step::Finished;
                     match r {
-                        Ok(()) => self.req = Some(Request::Notify("Installer".into(), if self.live { "DemeterOS is installed. Restart to use it".into() } else { "Practice run finished".into() })),
+                        Ok(()) => self.req = Some(Request::Notify("Installer".into(), if self.live { "DiomedesOS is installed. Restart to use it".into() } else { "Practice run finished".into() })),
                         Err(e) => self.error = Some(e),
                     }
                 }
@@ -292,7 +292,7 @@ const FIELDS: [(Field, &str, bool); 4] = [(Field::User, "User name", false), (Fi
 
 impl App for Installer {
     fn title(&self) -> String {
-        "Install DemeterOS".into()
+        "Install DiomedesOS".into()
     }
     fn size(&self) -> (u32, u32) {
         (620, 500)
@@ -307,17 +307,17 @@ impl App for Installer {
     fn draw(&mut self, c: &mut Canvas) {
         c.fill(theme::bg());
         let steps = ["Welcome", "Disk", "Account", "Confirm", "Install", "Done"];
-        kit::header(c, "Install DemeterOS", steps[self.step as usize]);
+        kit::header(c, "Install DiomedesOS", steps[self.step as usize]);
         let body = Rect::new(10, HEAD + 4, c.w as i32 - 20, c.h as i32 - HEAD - 70);
         ui::card(c, body);
         let (x, mut y) = (body.x + 20, body.y + 18);
         match self.step {
             Step::Intro => {
                 c.blit(&seed::icons::logo(72), x, y);
-                c.text(x + 92, y + 10, "Welcome to DemeterOS", 3, theme::text());
+                c.text(x + 92, y + 10, "Welcome to DiomedesOS", 3, theme::text());
                 c.text(x + 92, y + 44, "A friendly desktop, based on Debian", 2, theme::text_dim());
                 y += 100;
-                for l in ["This installer will:", "  1. erase the disk you choose", "  2. install Debian and DemeterOS on it", "  3. create your user account"] {
+                for l in ["This installer will:", "  1. erase the disk you choose", "  2. install Debian and DiomedesOS on it", "  3. create your user account"] {
                     c.text(x, y, l, 2, theme::text());
                     y += 24;
                 }
@@ -326,7 +326,7 @@ impl App for Installer {
                 c.text(x, y, txt, 2, col);
             }
             Step::Disk => {
-                c.text(x, y, "Where should DemeterOS go? (the disk is erased)", 2, theme::text());
+                c.text(x, y, "Where should DiomedesOS go? (the disk is erased)", 2, theme::text());
                 for (i, d) in self.disks.iter().take(8).enumerate() {
                     let r = Rect::new(x - 6, y + 30 + i as i32 * ROW, body.w - 28, ROW - 2);
                     let label = format!("{}  {}", d.path, kit::truncate(&d.model, 18));
@@ -510,7 +510,7 @@ mod tests {
             }
             assert_eq!(a.step, Step::Finished);
             let cfg = fake.started.lock().unwrap()[0].clone();
-            assert_eq!((cfg.disk.as_str(), cfg.username.as_str(), cfg.hostname.as_str(), cfg.execute), ("/dev/vda", "ada", "demeter", live));
+            assert_eq!((cfg.disk.as_str(), cfg.username.as_str(), cfg.hostname.as_str(), cfg.execute), ("/dev/vda", "ada", "diomedes", live));
             assert_eq!(cfg.password, "correct horse");
             assert!(matches!(a.take_request(), Some(Request::Notify(..))));
             assert!(a.pass.is_empty() && a.pass2.is_empty(), "the password is wiped from the app once started");

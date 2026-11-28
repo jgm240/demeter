@@ -1,4 +1,4 @@
-//! demeter shell: wallpaper, menu bar, window manager, dock, AppGrid, animations, notifications.
+//! diomedes shell: wallpaper, menu bar, window manager, dock, AppGrid, animations, notifications.
 use crate::bundle::Bundle;
 use crate::app_grid::{self, Entry, AppGrid, Outcome};
 use crate::lock::{self, Lock};
@@ -15,13 +15,13 @@ pub const MENU_H: i32 = 30;
 pub const TITLE_H: i32 = 32;
 const ICON: i32 = 64;
 const GAP: i32 = 14;
-const SEP: i32 = 22; // extra space between DemeterOS apps and external apps in the dock
+const SEP: i32 = 22; // extra space between DiomedesOS apps and external apps in the dock
 const TOAST_TIME: Duration = Duration::from_millis(2500);
 const CORNER: i32 = 12;
 const LAUNCH_MS: u64 = 560;
 pub const WORKSPACES: usize = 4;
 const DOCK_DEFAULT: &str = "grove,sprout,stem,tasks,nursery,petal,calc,clock,settings";
-const DOCK_ALL_BELOW: usize = 10; // with this many DemeterOS apps or fewer, the dock shows all of them
+const DOCK_ALL_BELOW: usize = 10; // with this many DiomedesOS apps or fewer, the dock shows all of them
 const MOVE_MS: u64 = 260;
 const LIFT: f32 = 46.0; // how far a launching icon levitates above the dock
 
@@ -161,7 +161,7 @@ pub struct Shell {
     last_auto_dark: Option<bool>,
 }
 
-/// Run `f` on a window's app; a panic marks that window as crashed instead of taking down demeter.
+/// Run `f` on a window's app; a panic marks that window as crashed instead of taking down diomedes.
 fn guarded<T>(w: &mut Win, f: impl FnOnce(&mut Box<dyn App>) -> T) -> Option<T> {
     if w.crashed.is_some() {
         return None;
@@ -224,7 +224,7 @@ fn frame_canvas(w: &mut Win, active: bool, s: f32) -> Canvas {
 
 impl Shell {
     pub fn new(w: u32, h: u32, bundles: Vec<Bundle>, home: PathBuf, clock_text: &str) -> Self {
-        settings::load_from(&home.join(".demeter/settings.txt"));
+        settings::load_from(&home.join(".diomedes/settings.txt"));
         Shell {
             w,
             h,
@@ -343,7 +343,7 @@ impl Shell {
     }
 
     /// Bundle indexes shown in the dock, in order: external bundles and running apps always;
-    /// DemeterOS apps when there are few of them, otherwise your favourites (`dock_apps`).
+    /// DiomedesOS apps when there are few of them, otherwise your favourites (`dock_apps`).
     fn dock_list(&self) -> Vec<usize> {
         let builtins = self.bundles.iter().filter(|b| b.builtin.is_some()).count();
         let favs = settings::get_or("dock_apps", DOCK_DEFAULT);
@@ -359,7 +359,7 @@ impl Shell {
             .collect()
     }
 
-    /// Dock slot of the first external bundle, when DemeterOS apps come before it.
+    /// Dock slot of the first external bundle, when DiomedesOS apps come before it.
     fn sep_index(&self) -> Option<usize> {
         let k = self.dock_list().iter().position(|&i| self.bundles[i].builtin.is_none())?;
         if k > 0 { Some(k) } else { None }
@@ -525,7 +525,7 @@ impl Shell {
 
     /// Open a built-in app by id at (x, y). `None` if there is no such built-in.
     pub fn open_at(&mut self, builtin: &str, x: i32, y: i32) -> Option<u32> {
-        let app = demeter_apps::create(builtin, &self.home)?;
+        let app = diomedes_apps::create(builtin, &self.home)?;
         Some(self.open_app(app, builtin, x, y))
     }
 
@@ -537,7 +537,7 @@ impl Shell {
     /// Open a file with the built-in app that handles it, or say that none does.
     pub fn open_file_path(&mut self, path: &Path) {
         let (x, y) = self.cascade();
-        match demeter_apps::open_file(path, &self.home) {
+        match diomedes_apps::open_file(path, &self.home) {
             Some((id, app)) => {
                 self.open_app(app, id, x, y);
             }
@@ -1472,7 +1472,7 @@ impl Shell {
         c.fill_rect(Rect::new(0, 0, self.w as i32, MENU_H), bar);
         c.fill_rect(Rect::new(0, MENU_H - 1, self.w as i32, 1), Color::rgba(0, 0, 0, if theme::dark() { 70 } else { 28 }));
         c.blit(&self.logo, 10, (MENU_H - 20) / 2);
-        c.text(38, (MENU_H - 14) / 2, "DemeterOS", 2, theme::text());
+        c.text(38, (MENU_H - 14) / 2, "DiomedesOS", 2, theme::text());
         if let Some(t) = focus.map(|i| self.wins[i].title.clone()) {
             let shown: String = t.chars().take(((self.w as i32 - 400) / 12).max(4) as usize).collect();
             c.text(38 + 12 * 12 + 12, (MENU_H - 14) / 2, &shown, 2, theme::accent_dark());
@@ -1645,7 +1645,7 @@ mod tests {
     fn unique_home() -> PathBuf {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        std::env::temp_dir().join(format!("demeter-shell-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
+        std::env::temp_dir().join(format!("diomedes-shell-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
     }
     fn bundle(name: &str, builtin: Option<&str>) -> Bundle {
         Bundle { path: PathBuf::from(name), name: name.into(), id: name.into(), version: "1".into(), exe: None, builtin: builtin.map(String::from) }
@@ -1736,7 +1736,7 @@ mod tests {
     }
 
     #[test]
-    fn dock_separates_demeter_from_external_apps_and_has_a_app_grid_slot() {
+    fn dock_separates_diomedes_from_external_apps_and_has_a_app_grid_slot() {
         let s = shell();
         assert_eq!(s.dock_icon(1).x - s.dock_icon(0).x, ICON + GAP + SEP);
         assert_eq!(s.dock_icon(0).x - s.app_grid_button().x, ICON + GAP, "AppGrid slot comes first");
@@ -1772,7 +1772,7 @@ mod tests {
     #[test]
     fn renders_every_builtin_at_once() {
         let mut s = shell();
-        for (i, id) in demeter_apps::BUILTINS.iter().enumerate() {
+        for (i, id) in diomedes_apps::BUILTINS.iter().enumerate() {
             s.open_at(id, 20 + i as i32 * 40, 50 + i as i32 * 30).unwrap();
         }
         let c = s.render();

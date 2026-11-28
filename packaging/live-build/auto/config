@@ -1,15 +1,15 @@
 #!/bin/sh
-# Configuration for building the DemeterOS live and installer image with Debian's live-build.
+# Configuration for building the DiomedesOS live and installer image with Debian's live-build.
 # Run `lb config` then `lb build` from this folder (tools/build-iso.sh does both) on a Debian system.
 set -e
 lb config noauto \
   --distribution trixie \
-  --architectures "${DEMETER_ARCH:-amd64}" \
+  --architectures "${DIOMEDES_ARCH:-amd64}" \
   --archive-areas "main contrib non-free-firmware" \
   --binary-images iso-hybrid \
-  --bootappend-live "boot=live components username=demeter hostname=demeter quiet" \
-  --iso-application "DemeterOS" \
-  --iso-publisher "DemeterOS contributors" \
-  --iso-volume "DemeterOS" \
+  --bootappend-live "boot=live components username=diomedes hostname=diomedes quiet" \
+  --iso-application "DiomedesOS" \
+  --iso-publisher "DiomedesOS contributors" \
+  --iso-volume "DiomedesOS" \
   --debian-installer none \
   "${@}"

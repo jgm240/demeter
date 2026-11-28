@@ -408,8 +408,8 @@ mod tests {
 
     #[test]
     fn json_keys_are_types_and_values_are_styled() {
-        let s = r#"{"name": "demeter", "n": 3, "ok": true}"#;
-        assert_eq!(word(Lang::Json, s, "\"demeter\""), Style::Str);
+        let s = r#"{"name": "diomedes", "n": 3, "ok": true}"#;
+        assert_eq!(word(Lang::Json, s, "\"diomedes\""), Style::Str);
         assert_eq!(word(Lang::Json, s, "3"), Style::Number);
         assert_eq!(word(Lang::Json, s, "true"), Style::Keyword);
     }

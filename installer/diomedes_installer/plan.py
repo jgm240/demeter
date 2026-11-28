@@ -1,7 +1,7 @@
-"""The install plan: an ordered list of steps that turns an empty disk into a DemeterOS system.
+"""The install plan: an ordered list of steps that turns an empty disk into a DiomedesOS system.
 
-DemeterOS is based on Debian: the base system is created with `debootstrap` from Debian's
-mirrors, then the DemeterOS packages (`demeter-desktop`) are installed on top.
+DiomedesOS is based on Debian: the base system is created with `debootstrap` from Debian's
+mirrors, then the DiomedesOS packages (`diomedes-desktop`) are installed on top.
 """
 import glob
 import os
@@ -19,8 +19,8 @@ ARCHES = {"x86_64": ("amd64", "x86_64-efi"), "amd64": ("amd64", "x86_64-efi"),
           "aarch64": ("arm64", "arm64-efi"), "arm64": ("arm64", "arm64-efi")}
 USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
-RESERVED_USERS = {"root", "daemon", "bin", "sys", "nobody", "www-data", "demeter"}
-PAYLOAD_DIRS = ("/run/live/medium/demeter/debs", "/usr/share/demeter/debs", "./dist")
+RESERVED_USERS = {"root", "daemon", "bin", "sys", "nobody", "www-data", "diomedes"}
+PAYLOAD_DIRS = ("/run/live/medium/diomedes/debs", "/usr/share/diomedes/debs", "./dist")
 
 
 class PlanError(Exception):
@@ -28,7 +28,7 @@ class PlanError(Exception):
 
 
 class Options:
-    def __init__(self, disk, username, password="", fullname="", hostname="demeter", filesystem="ext4",
+    def __init__(self, disk, username, password="", fullname="", hostname="diomedes", filesystem="ext4",
                  timezone="UTC", locale="en_US.UTF-8", keymap="us", suite=SUITE, mirror=MIRROR,
                  payload_dir=None, arch=None, swap_gib=0, base_only=False, target=TARGET):
         self.disk, self.username, self.password, self.fullname = disk, username, password, fullname
@@ -46,7 +46,7 @@ def arch_info(arch):
 
 def find_payload(payload_dir=None):
     for d in ([payload_dir] if payload_dir else []) + list(PAYLOAD_DIRS):
-        if d and glob.glob(os.path.join(os.path.expanduser(d), "demeter-*.deb")):
+        if d and glob.glob(os.path.join(os.path.expanduser(d), "diomedes-*.deb")):
             return os.path.expanduser(d)
     return None
 
@@ -57,7 +57,7 @@ def validate(o, require_password=True):
         raise PlanError("%s is in use (mounted: %s). Refusing to erase a disk the running system is using."
                         % (d.path, ", ".join(d.mounts) or "?"))
     if d.size < MIN_DISK:
-        raise PlanError("%s is %.1f GiB; DemeterOS needs at least %d GiB" % (d.path, d.size / GIB, MIN_DISK // GIB))
+        raise PlanError("%s is %.1f GiB; DiomedesOS needs at least %d GiB" % (d.path, d.size / GIB, MIN_DISK // GIB))
     if o.filesystem not in FILESYSTEMS:
         raise PlanError("filesystem must be one of: %s" % ", ".join(FILESYSTEMS))
     if not HOST_RE.match(o.hostname):
@@ -87,13 +87,13 @@ class Step:
 
 
 def os_release(o):
-    return ('PRETTY_NAME="DemeterOS 0.1 (based on Debian)"\nNAME="DemeterOS"\nVERSION_ID="0.1"\nVERSION="0.1"\n'
-            'ID=demeteros\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/demeter"\n'
+    return ('PRETTY_NAME="DiomedesOS 0.1 (based on Debian)"\nNAME="DiomedesOS"\nVERSION_ID="0.1"\nVERSION="0.1"\n'
+            'ID=diomedesos\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/demeter"\n'
             'VERSION_CODENAME=%s\nDEBIAN_CODENAME=%s\n' % (o.suite, o.suite))
 
 
 def fstab(root_uuid, esp_uuid, fs, swap_uuid=None):
-    lines = ["# /etc/fstab: written by the DemeterOS installer",
+    lines = ["# /etc/fstab: written by the DiomedesOS installer",
              "UUID=%s / %s %s 0 1" % (root_uuid, fs, "defaults,noatime" if fs == "ext4" else "defaults,noatime,compress=zstd"),
              "UUID=%s /boot/efi vfat umask=0077 0 2" % esp_uuid]
     if swap_uuid:
@@ -124,12 +124,12 @@ def build_plan(o, require_password=True):
         S("Create a GPT with an EFI System Partition and a root partition",
           ["sgdisk", "--zap-all", "-n", "1:0:+512M", "-t", "1:EF00", "-c", "1:EFI"]
           + (["-n", "3:-%dG:0" % o.swap_gib, "-t", "3:8200", "-c", "3:swap"] if swap else [])
-          + ["-n", "2:0:0", "-t", "2:8300", "-c", "2:DemeterOS", d], destructive=True),
+          + ["-n", "2:0:0", "-t", "2:8300", "-c", "2:DiomedesOS", d], destructive=True),
         S("Tell the kernel about the new partitions", ["partprobe", d]),
         S("Wait for the device nodes", ["udevadm", "settle"]),
         S("Format the EFI partition", ["mkfs.vfat", "-F", "32", "-n", "EFI", esp], destructive=True),
         S("Format the root partition (%s)" % o.filesystem,
-          ["mkfs.ext4", "-F", "-L", "demeter", root] if o.filesystem == "ext4" else ["mkfs.btrfs", "-f", "-L", "demeter", root],
+          ["mkfs.ext4", "-F", "-L", "diomedes", root] if o.filesystem == "ext4" else ["mkfs.btrfs", "-f", "-L", "diomedes", root],
           destructive=True),
     ]
     if swap:
@@ -162,16 +162,16 @@ def build_plan(o, require_password=True):
     ]
     if payload:
         steps += [
-            S("Copy the DemeterOS packages into the new system", ["sh", "-c", "mkdir -p '%s/tmp/demeter-debs' && cp '%s'/demeter-*.deb '%s/tmp/demeter-debs/'" % (t, payload, t)]),
-            S("Install DemeterOS (desktop, shell and apps)",
-              ch("sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/demeter-debs/demeter-*.deb")),
-            S("Remove the copied packages", ["rm", "-rf", t + "/tmp/demeter-debs"]),
+            S("Copy the DiomedesOS packages into the new system", ["sh", "-c", "mkdir -p '%s/tmp/diomedes-debs' && cp '%s'/diomedes-*.deb '%s/tmp/diomedes-debs/'" % (t, payload, t)]),
+            S("Install DiomedesOS (desktop, shell and apps)",
+              ch("sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/diomedes-debs/diomedes-*.deb")),
+            S("Remove the copied packages", ["rm", "-rf", t + "/tmp/diomedes-debs"]),
         ]
     steps += [
-        S("Mark this as DemeterOS (keeping Debian's own file aside)", ch("dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release")),
+        S("Mark this as DiomedesOS (keeping Debian's own file aside)", ch("dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release")),
         S("Write /usr/lib/os-release", write=lambda run: (t + "/usr/lib/os-release", os_release(o))),
-        S("Name the boot loader entry DemeterOS", write=lambda run: (t + "/etc/default/grub.d/demeter.cfg", 'GRUB_DISTRIBUTOR="DemeterOS"\n')),
-        S("Install GRUB", ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--bootloader-id=DemeterOS", "--recheck")),
+        S("Name the boot loader entry DiomedesOS", write=lambda run: (t + "/etc/default/grub.d/diomedes.cfg", 'GRUB_DISTRIBUTOR="DiomedesOS"\n')),
+        S("Install GRUB", ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--bootloader-id=DiomedesOS", "--recheck")),
         S("Also install the fallback EFI path (needed by some firmware and virtual machines)",
           ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--removable", "--recheck")),
         S("Generate the GRUB menu", ch("update-grub")),
@@ -182,7 +182,7 @@ def build_plan(o, require_password=True):
         S("Start the network manager at boot", ch("systemctl", "enable", "NetworkManager")),
     ]
     if not o.base_only:
-        steps.append(S("Start the DemeterOS desktop at boot, signed in as %s" % o.username, ch("systemctl", "enable", "demeter-session@%s.service" % o.username)))
+        steps.append(S("Start the DiomedesOS desktop at boot, signed in as %s" % o.username, ch("systemctl", "enable", "diomedes-session@%s.service" % o.username)))
     steps += [
         S("Rebuild the initial RAM disk", ch("update-initramfs", "-u", "-k", "all")),
         S("Clean the package cache", ch("apt-get", "clean")),

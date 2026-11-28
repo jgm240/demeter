@@ -1,4 +1,4 @@
-//! seed: DemeterOS's dependency-free UI toolkit.
+//! seed: DiomedesOS's dependency-free UI toolkit.
 pub mod app;
 pub mod canvas;
 pub mod clipboard;

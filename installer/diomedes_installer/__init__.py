@@ -1,0 +1,1 @@
+"""DiomedesOS installer."""

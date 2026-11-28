@@ -1,15 +1,15 @@
 [package]
-name = "demeter-host"
+name = "diomedes-host"
 version = "0.1.0"
 edition = "2021"
-description = "C interface to demeter, for native host front-ends (the macOS window app)"
+description = "C interface to diomedes, for native host front-ends (the macOS window app)"
 
 [lib]
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 seed = { path = "../seed" }
-demeter = { path = "../demeter" }
+diomedes = { path = "../diomedes" }
 
 [dev-dependencies]
-demeter-apps = { path = "../apps" }
+diomedes-apps = { path = "../apps" }

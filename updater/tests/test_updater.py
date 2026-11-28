@@ -11,8 +11,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from demeter_updater import auth, cli, ghapi, update  # noqa: E402
-from demeter_updater.errors import AuthError, UpdaterError  # noqa: E402
+from diomedes_updater import auth, cli, ghapi, update  # noqa: E402
+from diomedes_updater.errors import AuthError, UpdaterError  # noqa: E402
 
 TOKEN = "github_pat_" + "A1b2C3d4E5" * 4
 OTHER = "github_pat_" + "Z9y8X7w6V5" * 4
@@ -119,7 +119,7 @@ class Base(unittest.TestCase):
         self.home = os.path.join(self.tmp, "home")
         self.dest = os.path.join(self.tmp, "install", "current")
         self.lines = []
-        self.env = {"DEMETER_API_BASE": self.fake.url, "DEMETER_UPDATER_HOME": self.home, "DEMETER_TOKEN": TOKEN}
+        self.env = {"DIOMEDES_API_BASE": self.fake.url, "DIOMEDES_UPDATER_HOME": self.home, "DIOMEDES_TOKEN": TOKEN}
 
     def tearDown(self):
         self.fake.close()
@@ -135,7 +135,7 @@ class Base(unittest.TestCase):
 
 class LoginTests(Base):
     def test_login_checks_the_repo_then_saves_with_private_permissions(self):
-        env = {k: v for k, v in self.env.items() if k != "DEMETER_TOKEN"}
+        env = {k: v for k, v in self.env.items() if k != "DIOMEDES_TOKEN"}
         import io as _io
         sys.stdin, old = _io.StringIO(TOKEN + "\n"), sys.stdin
         try:
@@ -151,7 +151,7 @@ class LoginTests(Base):
         self.assertEqual(auth.load_token(self.home), TOKEN)
 
     def test_a_token_github_rejects_is_not_saved(self):
-        env = {k: v for k, v in self.env.items() if k != "DEMETER_TOKEN"}
+        env = {k: v for k, v in self.env.items() if k != "DIOMEDES_TOKEN"}
         import io as _io
         sys.stdin, old = _io.StringIO(OTHER + "\n"), sys.stdin
         try:
@@ -180,7 +180,7 @@ class LoginTests(Base):
 
     def test_resolve_order_env_then_file(self):
         auth.save_token(self.home, OTHER)
-        self.assertEqual(auth.resolve(self.home, use_gh=False, env={"DEMETER_TOKEN": TOKEN}), (TOKEN, "DEMETER_TOKEN"))
+        self.assertEqual(auth.resolve(self.home, use_gh=False, env={"DIOMEDES_TOKEN": TOKEN}), (TOKEN, "DIOMEDES_TOKEN"))
         self.assertEqual(auth.resolve(self.home, use_gh=False, env={}), (OTHER, "saved token"))
         auth.clear_token(self.home)
         with self.assertRaises(AuthError):
@@ -237,7 +237,7 @@ class ClientSecurityTests(Base):
         ghapi.Client(TOKEN, api_base="https://api.github.com")
 
     def test_wrong_token_gives_a_clear_error_and_installs_nothing(self):
-        env = dict(self.env, DEMETER_TOKEN=OTHER)
+        env = dict(self.env, DIOMEDES_TOKEN=OTHER)
         rc, _ = self.run_cli("update", "--channel", "main", "--yes", env=env)
         self.assertEqual(rc, 1)
         self.assertFalse(os.path.exists(self.dest))
@@ -298,14 +298,14 @@ class UpdateFlowTests(Base):
         self.assertEqual(rc, 1)
         self.assertTrue(os.path.exists(os.path.join(self.dest, "precious.txt")))
 
-    def test_a_download_that_is_not_demeter_is_refused_and_old_version_stays(self):
+    def test_a_download_that_is_not_diomedes_is_refused_and_old_version_stays(self):
         self.run_cli("update", "--channel", "main", "--yes")
         self.fake.sha, self.fake.files = "c" * 40, {"hello.txt": b"x"}
         rc, out = self.run_cli("update", "--channel", "main", "--yes")
         self.assertEqual(rc, 1)
         self.assertEqual(read(os.path.join(self.dest, "VERSION")), b"1")
         parent = os.path.dirname(self.dest)
-        self.assertEqual([n for n in os.listdir(parent) if n.startswith(".demeter-staging")], [], "staging cleaned up")
+        self.assertEqual([n for n in os.listdir(parent) if n.startswith(".diomedes-staging")], [], "staging cleaned up")
 
     def test_sha256_flag_must_match(self):
         rc, _ = self.run_cli("update", "--channel", "main", "--yes", "--sha256", "0" * 64)
@@ -318,7 +318,7 @@ class UpdateFlowTests(Base):
     def test_status_reports_install_and_auth(self):
         self.run_cli("update", "--channel", "main", "--yes")
         rc, out = self.run_cli("status")
-        self.assertIn("DEMETER_TOKEN", out)
+        self.assertIn("DIOMEDES_TOKEN", out)
         self.assertIn("main@aaaaaaa", out)
         self.assertIn("Rollback:  none", out)
 
@@ -331,7 +331,7 @@ class UpdateFlowTests(Base):
 class StableChannelTests(Base):
     def release(self, tarball=None, sums=True, tamper=False):
         tarball = tarball or make_tar(self.fake.files)
-        name = "demeter-1.2.0.tar.gz"
+        name = "diomedes-1.2.0.tar.gz"
         self.fake.assets = {11: tarball, 12: (hashlib.sha256(b"other").hexdigest() if tamper else hashlib.sha256(tarball).hexdigest()).encode() + b"  " + name.encode() + b"\n"}
         assets = [{"id": 11, "name": name}] + ([{"id": 12, "name": "SHA256SUMS"}] if sums else [])
         self.fake.release = {"tag_name": "v1.2.0", "name": "Spring", "assets": assets}

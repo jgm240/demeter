@@ -1,4 +1,4 @@
-//! demeter running as the guest's display + input server on Linux: renders the shell into
+//! diomedes running as the guest's display + input server on Linux: renders the shell into
 //! /dev/fb0 and feeds it events from /dev/input/event*. Everything here is plain std.
 use crate::bundle;
 use crate::fbdev::{self, FbInfo};
@@ -85,7 +85,7 @@ fn spawn_input_watcher(dir: PathBuf, tx: mpsc::Sender<Raw>) {
                     if name.starts_with("event") && !open.contains(&name) {
                         if let Ok(mut f) = File::open(e.path()) {
                             open.insert(name.clone());
-                            eprintln!("demeter: input device {}", name);
+                            eprintln!("diomedes: input device {}", name);
                             let tx = tx.clone();
                             thread::spawn(move || {
                                 let mut buf = [0u8; 24 * 64];
@@ -128,7 +128,7 @@ pub enum Exit {
 
 pub fn run(cfg: &Config) -> io::Result<Exit> {
     let info = wait_for_fb(cfg, 15)?;
-    eprintln!("demeter: framebuffer {}x{} {}bpp stride {}", info.w, info.h, info.bpp, info.stride);
+    eprintln!("diomedes: framebuffer {}x{} {}bpp stride {}", info.w, info.h, info.bpp, info.stride);
     let mut fb = OpenOptions::new().write(true).open(&cfg.fb_dev)?;
     // Boot splash (the display driver only appears after the kernel modules load, so this covers
     // the last part of start-up, not the very beginning).
@@ -139,7 +139,7 @@ pub fn run(cfg: &Config) -> io::Result<Exit> {
     };
     splash(0.3)?;
     let bundles = bundle::discover(&cfg.apps_dir).into_iter().filter(|b| b.builtin.is_some()).collect::<Vec<_>>();
-    eprintln!("demeter: {} apps", bundles.len());
+    eprintln!("diomedes: {} apps", bundles.len());
     splash(0.7)?;
     let mut shell = Shell::new(info.w, info.h, bundles, cfg.home.clone(), "");
     let mut input = Input::new(info.w, info.h);
@@ -158,7 +158,7 @@ pub fn run(cfg: &Config) -> io::Result<Exit> {
                 for r in std::iter::once(first).chain(rx.try_iter().take(512)) {
                     for e in input.handle(&r) {
                         match shell.event(&e) {
-                            Action::LaunchExternal(i) => eprintln!("demeter: bundle {} must be launched externally (not in this guest)", i),
+                            Action::LaunchExternal(i) => eprintln!("diomedes: bundle {} must be launched externally (not in this guest)", i),
                             Action::Power(p) => {
                                 return Ok(match p {
                                     crate::search::Power::Shutdown => Exit::Shutdown,
@@ -179,8 +179,8 @@ pub fn run(cfg: &Config) -> io::Result<Exit> {
             shots += 1;
             let path = cfg.home.join(format!("Screenshot-{:03}.png", shots));
             match fs::write(&path, png) {
-                Ok(()) => eprintln!("demeter: saved {}", path.display()),
-                Err(e) => eprintln!("demeter: could not save screenshot: {}", e),
+                Ok(()) => eprintln!("diomedes: saved {}", path.display()),
+                Err(e) => eprintln!("diomedes: could not save screenshot: {}", e),
             }
         }
         if dirty || shell.animating() || last.elapsed() > Duration::from_secs(1) {

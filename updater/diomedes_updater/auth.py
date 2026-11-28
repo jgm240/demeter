@@ -1,7 +1,7 @@
 """Finding, checking and storing the GitHub token.
 
 Where a token can come from, in this order:
-  1. the DEMETER_TOKEN environment variable (good for CI),
+  1. the DIOMEDES_TOKEN environment variable (good for CI),
   2. the token saved by `login` in <home>/token (mode 0600 in a 0700 folder),
   3. the GitHub CLI, if `gh` is installed and logged in (`gh auth token`).
 
@@ -24,7 +24,7 @@ TOKEN_RE = re.compile(r"^[\x21-\x7e]{20,255}$")
 
 
 def default_home():
-    return os.environ.get("DEMETER_UPDATER_HOME") or os.path.join(os.path.expanduser("~"), ".demeter", "updater")
+    return os.environ.get("DIOMEDES_UPDATER_HOME") or os.path.join(os.path.expanduser("~"), ".diomedes", "updater")
 
 
 def check_shape(token):
@@ -83,8 +83,8 @@ def from_gh_cli():
 def resolve(home, use_gh=True, env=None):
     """Returns (token, source) or raises AuthError telling the user how to log in."""
     env = os.environ if env is None else env
-    if env.get("DEMETER_TOKEN"):
-        return check_shape(env["DEMETER_TOKEN"].strip()), "DEMETER_TOKEN"
+    if env.get("DIOMEDES_TOKEN"):
+        return check_shape(env["DIOMEDES_TOKEN"].strip()), "DIOMEDES_TOKEN"
     tok = load_token(home)
     if tok:
         return tok, "saved token"
@@ -103,7 +103,7 @@ def device_login(client_id, scope="repo", base="https://github.com", out=print, 
         if urllib.parse.urlsplit(url).scheme != "https" and urllib.parse.urlsplit(url).hostname not in ("127.0.0.1", "localhost"):
             raise AuthError("refusing to use an insecure address")
         data = urllib.parse.urlencode(fields).encode()
-        req = urllib.request.Request(url, data=data, headers={"Accept": "application/json", "User-Agent": "demeter-updater"})
+        req = urllib.request.Request(url, data=data, headers={"Accept": "application/json", "User-Agent": "diomedes-updater"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode())

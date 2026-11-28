@@ -1,4 +1,4 @@
-//! DemeterOS branding, drawn procedurally so it scales to any size: app icons, the logo,
+//! DiomedesOS branding, drawn procedurally so it scales to any size: app icons, the logo,
 //! the boot screen, and a preview sheet. Shapes are authored on a 100x100 grid and rendered
 //! supersampled for smooth edges.
 //!
@@ -262,7 +262,7 @@ pub fn app_icon(id: &str, size: u32) -> Option<Canvas> {
     }))
 }
 
-/// The DemeterOS mark on a transparent background (see [`crate::logo`] for the full set).
+/// The DiomedesOS mark on a transparent background (see [`crate::logo`] for the full set).
 pub fn logo(size: u32) -> Canvas {
     crate::logo::mark(size, crate::logo::Scheme::Colour)
 }

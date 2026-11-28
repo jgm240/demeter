@@ -1,10 +1,10 @@
 import os
 import sys
 
-# Allow both `python3 updater/demeter_updater` and `python3 -m demeter_updater`.
+# Allow both `python3 updater/diomedes_updater` and `python3 -m diomedes_updater`.
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from demeter_updater.cli import main
+    from diomedes_updater.cli import main
 else:
     from .cli import main
 

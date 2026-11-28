@@ -1,1 +1,0 @@
-"""DemeterOS installer."""
