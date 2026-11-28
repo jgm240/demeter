@@ -36,7 +36,7 @@ impl App for Welcome {
         "Welcome".into()
     }
     fn size(&self) -> (u32, u32) {
-        (620, 470)
+        (620, 616)
     }
     fn take_request(&mut self) -> Option<Request> {
         self.req.take()
@@ -52,16 +52,16 @@ impl App for Welcome {
         let r = Rect::new(10, HEAD + 84, c.w as i32 - 20, 40);
         ui::card(c, r);
         c.text(r.x + 16, r.y + 13, &format!("Press {} to search anything", key), 2, theme::accent_dark());
-        for (i, (t, d)) in TIPS.iter().enumerate() {
-            let y = HEAD + 136 + i as i32 * 44;
+        let mut y = HEAD + 134;
+        for (t, d) in TIPS.iter() {
             c.text(20, y, t, 2, theme::text());
-            c.text(20, y + 18, &kit::truncate(d, ((c.w as i32 - 40) / 12) as usize), 2, theme::text_dim());
+            y = c.text_wrapped(20, y + 18, d, 2, theme::text_dim(), c.w as i32 - 40, 18) + 8;
         }
         ui::button(c, Rect::new(c.w as i32 - 200, c.h as i32 - 48, 180, 36), "Open Settings", true);
     }
     fn event(&mut self, e: &Event) {
         if let Event::Down(x, y) = *e {
-            if Rect::new(620 - 200, 470 - 48, 180, 36).contains(x, y) {
+            if Rect::new(620 - 200, 616 - 48, 180, 36).contains(x, y) {
                 self.req = Some(Request::OpenApp("settings".into()));
             }
         }
@@ -79,9 +79,9 @@ mod tests {
         settings::set("search_combo", "alt+k");
         assert_eq!(Welcome::search_shortcut(), "Alt+K");
         let mut w = Welcome::new();
-        let mut c = Canvas::new(620, 470);
+        let mut c = Canvas::new(620, 616);
         w.draw(&mut c);
-        w.event(&Event::Down(500, 450));
+        w.event(&Event::Down(500, 596));
         assert_eq!(w.take_request(), Some(Request::OpenApp("settings".into())));
         settings::reset_for_tests();
     }

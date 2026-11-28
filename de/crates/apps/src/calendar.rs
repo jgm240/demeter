@@ -106,7 +106,7 @@ impl App for Calendar {
         let panel = Rect::new(10, y, c.w as i32 - 20, 100);
         ui::card(c, panel);
         for (i, n) in self.notes_on(self.sel).iter().take(2).enumerate() {
-            c.text(panel.x + 16, panel.y + 10 + i as i32 * 20, &kit::truncate(n, ((panel.w - 40) / 12) as usize), 2, theme::text());
+            c.text_fit(panel.x + 16, panel.y + 10 + i as i32 * 20, n, 2, theme::text(), (panel.w - 40));
         }
         let input = Rect::new(panel.x + 10, panel.y + 58, panel.w - 20, 32);
         ui::pill(c, input, theme::bg());

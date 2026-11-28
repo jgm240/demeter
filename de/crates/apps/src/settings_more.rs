@@ -143,7 +143,7 @@ impl More {
             self.msg = match r {
                 Ok(_) => "Done".into(),
                 Err(e) if e.contains("password") || e.contains("authoriz") || e.contains("denied") => "Needs administrator rights".into(),
-                Err(e) => kit::truncate(&e, 38),
+                Err(e) => e.lines().next().unwrap_or("").to_string(),
             };
             self.refresh_network();
             self.refresh_time();
@@ -227,7 +227,7 @@ impl More {
                     c.text(CX + 270, 176 + i as i32 * 26, d, 2, theme::text_dim());
                 }
                 if !self.msg.is_empty() {
-                    c.text(CX, 176 + 7 * 26 + 8, &kit::truncate(&self.msg, 36), 2, theme::accent_dark());
+                    c.text_fit(CX, 176 + 7 * 26 + 8, &self.msg, 2, theme::accent_dark(), 432);
                 }
             }
             "Security" => {
@@ -253,7 +253,7 @@ impl More {
                 let sel = LOCK_TIMEOUTS.iter().position(|t| *t == cur).unwrap_or(0);
                 ui::segmented(c, Rect::new(CX + 20, 268, CW - 40, 32), &["Never", "1 min", "5 min", "15 min", "30 min"], sel);
                 if !self.msg.is_empty() {
-                    c.text(CX, 332, &kit::truncate(&self.msg, 36), 2, theme::accent_dark());
+                    c.text_fit(CX, 332, &self.msg, 2, theme::accent_dark(), 432);
                 }
             }
             "Network" => {
@@ -267,7 +267,7 @@ impl More {
                     if self.wifi_sel == Some(i) {
                         c.rrect(r, 10, theme::accent_soft());
                     }
-                    c.text(r.x + 12, r.y + 9, &kit::truncate(&w.ssid, 22), 2, theme::text());
+                    c.text_fit(r.x + 12, r.y + 9, &w.ssid, 2, theme::text(), 264);
                     let tag = format!("{}{}%", if w.active { "connected  " } else if w.secured { "locked  " } else { "" }, w.signal);
                     c.text(r.x + r.w - Canvas::text_width(&tag, 2) - 12, r.y + 9, &tag, 2, theme::text_dim());
                 }
@@ -279,7 +279,7 @@ impl More {
                     c.text(f.x + 16, f.y + 10, &if self.wifi_pw.is_empty() { "Password".to_string() } else { "*".repeat(self.wifi_pw.chars().count().min(16)) }, 2, if self.wifi_pw.is_empty() { theme::text_dim() } else { theme::text() });
                     ui::button(c, Rect::new(CX + 232, y, 110, 34), "Connect", true);
                 }
-                c.text(CX + 352, y + 10, &kit::truncate(&self.msg, 12), 2, theme::text_dim());
+                c.text_fit(CX + 352, y + 10, &self.msg, 2, theme::text_dim(), 144);
             }
             "Time" => {
                 ui::heading(c, CX, 28, "Time", "time zone");
@@ -292,7 +292,7 @@ impl More {
                 c.rrect_stroke(f, 17, if self.zone_focus { theme::accent() } else { theme::border() });
                 c.text(f.x + 16, f.y + 10, &if self.zone.is_empty() { "Europe/Berlin".to_string() } else { self.zone.clone() }, 2, if self.zone.is_empty() { theme::text_dim() } else { theme::text() });
                 ui::button(c, Rect::new(CX + 276, 128, 130, 34), "Apply", true);
-                c.text(CX + 20, 176, &kit::truncate(if self.msg.is_empty() { "Changing it needs administrator rights" } else { &self.msg }, 34), 2, theme::text_dim());
+                c.text_fit(CX + 20, 176, if self.msg.is_empty() { "Changing it needs administrator rights" } else { &self.msg }, 2, theme::text_dim(), 408);
             }
             _ => {}
         }

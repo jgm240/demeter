@@ -199,7 +199,7 @@ impl App for Pack {
         c.fill(theme::bg());
         kit::header(c, "Pack", &format!("{} items", self.entries.len()));
         if let Some(e) = &self.error {
-            c.text(20, HEAD + 20, &kit::truncate(e, ((c.w as i32 - 40) / 12) as usize), 2, seed::Color::rgb(214, 69, 65));
+            c.text_fit(20, HEAD + 20, e, 2, seed::Color::rgb(214, 69, 65), (c.w as i32 - 40));
             return;
         }
         for (i, (e, _)) in self.entries.iter().skip(self.off).take(self.visible(c.h as i32)).enumerate() {
@@ -208,7 +208,7 @@ impl App for Pack {
         }
         let foot = c.h as i32 - 44;
         ui::button(c, Rect::new(10, foot, 150, 34), "Extract all", true);
-        c.text(176, foot + 10, &kit::truncate(&self.message, ((c.w as i32 - 190) / 12) as usize), 2, theme::text_dim());
+        c.text_fit(176, foot + 10, &self.message, 2, theme::text_dim(), (c.w as i32 - 190));
     }
     fn event(&mut self, e: &Event) {
         let h = self.size().1 as i32;

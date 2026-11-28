@@ -207,10 +207,11 @@ impl AppGrid {
                 c.rrect(Rect::new(r.x - 14, r.y - 10, r.w + 28, r.h + 48), 22, Color::rgba(255, 255, 255, 40));
             }
             c.blit(&e.icon, r.x, r.y);
-            let max = ((g.cw - 8) / 12).max(4) as usize;
-            let label: String = if e.name.chars().count() > max { e.name.chars().take(max - 2).chain("..".chars()).collect() } else { e.name.clone() };
-            let w = Canvas::text_width(&label, 2) - 2;
-            c.text(r.x + r.w / 2 - w / 2, r.y + r.h + 14, &label, 2, white);
+            let max_w = (g.cw - 8).max(24);
+            let k = Canvas::fit_scale(&e.name, max_w, 2);
+            let label = Canvas::ellipsize(&e.name, max_w, k);
+            let w = Canvas::ink_width(&label, k);
+            c.text(r.x + r.w / 2 - w / 2, r.y + r.h + 14 + (14 - 7 * k) / 2, &label, k, white);
         }
         if f.is_empty() {
             let msg = "No apps match";

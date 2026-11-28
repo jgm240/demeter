@@ -2,7 +2,7 @@
 use crate::search::Power;
 use seed::{settings, theme, ui, Canvas, Color, Event, Key, Rect};
 
-pub const PANEL_W: i32 = 372;
+pub const PANEL_W: i32 = 460;
 const TOP: i32 = 38; // below the menu bar
 
 #[derive(Clone, Debug, PartialEq)]
@@ -42,7 +42,7 @@ pub const TILES: [(&str, &str); 6] = [
     ("animations", "Animations"),
     ("auto_dark", "Auto dark"),
     ("clock24", "24-hour clock"),
-    ("accent_auto", "Accent from wallpaper"),
+    ("accent_auto", "Wallpaper tint"),
 ];
 
 pub fn tile_on(key: &str) -> bool {
@@ -87,20 +87,20 @@ impl Panel {
 
     fn tile_rect(&self, i: usize) -> Rect {
         let r = self.rect(0);
-        Rect::new(r.x + 14 + (i as i32 % 2) * 170, r.y + 14 + 28 + (i as i32 / 2) * 70, 164, 62)
+        Rect::new(r.x + 14 + (i as i32 % 2) * 218, r.y + 14 + 28 + (i as i32 / 2) * 70, 214, 62)
     }
     fn swatch_pos(&self, i: usize) -> (i32, i32) {
         let r = self.rect(0);
-        (r.x + 34 + i as i32 * 42, r.y + 14 + 28 + 3 * 70 + 16 + 20)
+        (r.x + 36 + i as i32 * 54, r.y + 14 + 28 + 3 * 70 + 16 + 20)
     }
     fn button_rect(&self, i: usize) -> Rect {
         let r = self.rect(0);
         let y = r.y + r.h - 18 - 46;
-        Rect::new(r.x + 14 + i as i32 * 87, y, 80, 46)
+        Rect::new(r.x + 14 + i as i32 * 109, y, 104, 46)
     }
     fn clear_rect(&self, notices: usize) -> Rect {
         let r = self.rect(notices);
-        Rect::new(r.x + r.w - 14 - 90, r.y + 12, 90, 28)
+        Rect::new(r.x + r.w - 14 - 120, r.y + 12, 120, 28)
     }
     fn notice_rect(&self, i: usize, notices: usize) -> Rect {
         let r = self.rect(notices);
@@ -167,8 +167,7 @@ impl Panel {
                         c.rrect_stroke(t, 16, theme::border());
                     }
                     let fg = if on { theme::on_accent() } else { theme::text() };
-                    let shown: String = label.chars().take(13).collect();
-                    c.text(t.x + 14, t.y + 12, &shown, 2, fg);
+                    c.text_fit(t.x + 14, t.y + 12, label, 2, fg, t.w - 28);
                     c.text(t.x + 14, t.y + 36, if on { "On" } else { "Off" }, 2, if on { fg } else { theme::text_dim() });
                 }
                 for (i, (cr, cg, cb)) in ACCENTS.iter().enumerate() {
@@ -176,14 +175,13 @@ impl Panel {
                     let col = Color::rgb(*cr, *cg, *cb);
                     ui::swatch(c, sx, sy, 12, col, settings::accent() == col && !settings::get_bool("accent_auto", false));
                 }
-                for (i, label) in ["Lock", "Settings", "Restart", "Shut down"].iter().enumerate() {
+                for (i, label) in ["Lock", "Settings", "Restart", "Shutdown"].iter().enumerate() {
                     let b = self.button_rect(i);
                     c.rrect(b, 14, if i == 3 { Color::rgb(214, 69, 65) } else { theme::panel() });
                     if i != 3 {
                         c.rrect_stroke(b, 14, theme::border());
                     }
-                    let shown: String = label.chars().take(6).collect();
-                    c.text_center(b, &shown, 2, if i == 3 { theme::WHITE } else { theme::text() });
+                    c.text_center_fit(b, label, 2, if i == 3 { theme::WHITE } else { theme::text() }, 3);
                 }
             }
             Kind::Notifications => {
@@ -196,12 +194,10 @@ impl Panel {
                 for (i, n) in notices.iter().take(6).enumerate() {
                     let nr = self.notice_rect(i, notices.len());
                     c.rrect(nr, 14, theme::panel());
-                    let title: String = n.title.chars().take(24).collect();
-                    c.text(nr.x + 14, nr.y + 10, &title, 2, theme::text());
-                    let ww = Canvas::text_width(&n.when, 2);
+                    let ww = Canvas::ink_width(&n.when, 2);
                     c.text(nr.x + nr.w - ww - 14, nr.y + 10, &n.when, 2, theme::text_dim());
-                    let body: String = n.text.chars().take(((nr.w - 28) / 12) as usize).collect();
-                    c.text(nr.x + 14, nr.y + 36, &body, 2, theme::text_dim());
+                    c.text_fit(nr.x + 14, nr.y + 10, &n.title, 2, theme::text(), nr.w - 28 - ww - 12);
+                    c.text_fit(nr.x + 14, nr.y + 36, &n.text, 2, theme::text_dim(), nr.w - 28);
                 }
             }
         }

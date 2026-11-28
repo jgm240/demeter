@@ -195,6 +195,85 @@ impl Canvas {
         cx
     }
 
+    /// Pixel width of `s` as drawn (without the trailing gap).
+    pub fn ink_width(s: &str, scale: i32) -> i32 {
+        (Self::text_width(s, scale) - scale).max(0)
+    }
+
+    /// The largest scale, from `scale` down to 1, at which `s` fits in `max_w` pixels.
+    pub fn fit_scale(s: &str, max_w: i32, scale: i32) -> i32 {
+        let mut k = scale.max(1);
+        while k > 1 && Self::ink_width(s, k) > max_w {
+            k -= 1;
+        }
+        k
+    }
+
+    /// `s` shortened with ".." so that it fits `max_w` pixels at `scale` (unchanged if it fits).
+    pub fn ellipsize(s: &str, max_w: i32, scale: i32) -> String {
+        if Self::ink_width(s, scale) <= max_w {
+            return s.to_string();
+        }
+        let n = ((max_w + scale) / (6 * scale)).max(3) as usize;
+        s.chars().take(n - 2).chain("..".chars()).collect()
+    }
+
+    /// Draw `s` so it is never cut off: smaller if it does not fit in `max_w` pixels, and only if
+    /// it still does not fit at scale 1, shortened with "..". Smaller text stays vertically
+    /// centred on where full-size text would have been. Returns the x after the last glyph.
+    pub fn text_fit(&mut self, x: i32, y: i32, s: &str, scale: i32, c: Color, max_w: i32) -> i32 {
+        let k = Self::fit_scale(s, max_w, scale);
+        let shown = Self::ellipsize(s, max_w, k);
+        self.text(x, y + (7 * scale - 7 * k) / 2, &shown, k, c)
+    }
+
+    /// Like `text_center`, but fitted into the rectangle (minus `pad` on each side).
+    pub fn text_center_fit(&mut self, r: Rect, s: &str, scale: i32, c: Color, pad: i32) {
+        let k = Self::fit_scale(s, r.w - 2 * pad, scale);
+        let shown = Self::ellipsize(s, r.w - 2 * pad, k);
+        self.text_center(r, &shown, k, c);
+    }
+
+    /// Break `s` into lines that each fit `max_w` pixels at `scale` (words stay whole unless
+    /// a single word is too long, which is then cut).
+    pub fn wrap(s: &str, max_w: i32, scale: i32) -> Vec<String> {
+        let per = ((max_w + scale) / (6 * scale)).max(1) as usize;
+        let mut lines: Vec<String> = vec![];
+        let mut cur = String::new();
+        for word in s.split_whitespace() {
+            let mut word = word.to_string();
+            while word.chars().count() > per {
+                if !cur.is_empty() {
+                    lines.push(std::mem::take(&mut cur));
+                }
+                lines.push(word.chars().take(per).collect());
+                word = word.chars().skip(per).collect();
+            }
+            let need = cur.chars().count() + usize::from(!cur.is_empty()) + word.chars().count();
+            if need > per && !cur.is_empty() {
+                lines.push(std::mem::take(&mut cur));
+            }
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(&word);
+        }
+        if !cur.is_empty() {
+            lines.push(cur);
+        }
+        lines
+    }
+
+    /// Draw wrapped text; returns the y below the last line. `line_h` is the row spacing.
+    pub fn text_wrapped(&mut self, x: i32, y: i32, s: &str, scale: i32, c: Color, max_w: i32, line_h: i32) -> i32 {
+        let mut yy = y;
+        for l in Self::wrap(s, max_w, scale) {
+            self.text(x, yy, &l, scale, c);
+            yy += line_h;
+        }
+        yy
+    }
+
     pub fn text_center(&mut self, r: Rect, s: &str, scale: i32, c: Color) {
         let w = Self::text_width(s, scale) - scale; // trailing gap
         self.text(r.x + (r.w - w) / 2, r.y + (r.h - 7 * scale) / 2, s, scale, c);
@@ -453,6 +532,32 @@ fn rrect_cov(lx: i32, ly: i32, w: i32, h: i32, rad: i32, top_only: bool) -> f32 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn text_is_fitted_or_wrapped_never_cut_off() {
+        assert_eq!(Canvas::fit_scale("Hello", 100, 2), 2); // 5*12-2 = 58 fits
+        assert_eq!(Canvas::fit_scale("Accent from wallpaper", 150, 2), 1); // 21*6-1 = 125 fits at 1
+        assert_eq!(Canvas::fit_scale("a very very very long label indeed", 40, 3), 1);
+        assert_eq!(Canvas::ellipsize("short", 100, 2), "short");
+        let e = Canvas::ellipsize("a very very very long label indeed", 60, 1);
+        assert!(e.ends_with("..") && Canvas::ink_width(&e, 1) <= 60, "{}", e);
+        let lines = Canvas::wrap("Ctrl+Shift+Left/Right to snap, Up to maximize, Down to restore", 300, 2);
+        assert!(lines.len() >= 2);
+        assert!(lines.iter().all(|l| Canvas::ink_width(l, 2) <= 300), "{:?}", lines);
+        assert_eq!(lines.join(" "), "Ctrl+Shift+Left/Right to snap, Up to maximize, Down to restore");
+        let long = Canvas::wrap("supercalifragilisticexpialidocious", 100, 2);
+        assert!(long.len() > 1 && long.iter().all(|l| Canvas::ink_width(l, 2) <= 100));
+        // drawing fitted text stays inside the given width
+        let mut c = Canvas::new(200, 40);
+        c.fill(Color::rgb(255, 255, 255));
+        let end = c.text_fit(10, 10, "Do not disturb right now please", 2, Color::rgb(0, 0, 0), 120);
+        assert!(end <= 10 + 120 + 6, "end {}", end);
+        for y in 0..40 {
+            for x in 131..200 {
+                assert_eq!(c.get(x, y).unwrap().r, 255, "ink outside the box at {},{}", x, y);
+            }
+        }
+    }
+
     use super::*;
     #[test]
     fn blend_and_clip() {

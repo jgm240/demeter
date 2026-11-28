@@ -106,7 +106,7 @@ impl App for Gallery {
                     c.blit(&shown, area.x + (area.w - w as i32) / 2, area.y + (area.h - h as i32) / 2);
                     c.text(14, c.h as i32 - 36, &format!("{} x {}   {} of {}", img.w, img.h, self.view.unwrap_or(0) + 1, self.files.len()), 2, theme::text_dim());
                 }
-                Err(e) => c.text_center(area, &kit::truncate(e, ((area.w - 20) / 12) as usize), 2, theme::text_dim()),
+                Err(e) => c.text_center_fit(area, e, 2, theme::text_dim(), 10),
             }
             c.text(c.w as i32 - 250, c.h as i32 - 36, "< > to browse, Esc for grid", 2, theme::text_dim());
             return;
@@ -114,7 +114,7 @@ impl App for Gallery {
         kit::header(c, "Gallery", &format!("{} pictures", self.files.len()));
         if self.files.is_empty() {
             c.text(20, HEAD + 20, "No PNG pictures in this folder yet.", 2, theme::text_dim());
-            c.text(20, HEAD + 44, &kit::truncate(&self.dir.to_string_lossy(), ((c.w as i32 - 40) / 12) as usize), 2, theme::text_dim());
+            c.text_fit(20, HEAD + 44, &self.dir.to_string_lossy(), 2, theme::text_dim(), (c.w as i32 - 40));
             return;
         }
         let cols = self.cols(c.w as i32);

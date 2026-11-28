@@ -17,11 +17,11 @@ pub fn pill(c: &mut Canvas, r: Rect, fill: Color) {
 pub fn button(c: &mut Canvas, r: Rect, label: &str, primary: bool) {
     if primary {
         pill(c, r, theme::accent());
-        c.text_center(r, label, 2, theme::on_accent());
+        c.text_center_fit(r, label, 2, theme::on_accent(), r.h / 3);
     } else {
         pill(c, r, theme::surface());
         c.rrect_stroke(r, r.h / 2, theme::border());
-        c.text_center(r, label, 2, theme::text());
+        c.text_center_fit(r, label, 2, theme::text(), r.h / 3);
     }
 }
 

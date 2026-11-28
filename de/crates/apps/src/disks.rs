@@ -76,7 +76,7 @@ impl App for Disks {
         for (i, f) in self.fs.iter().take(((c.h as i32 - HEAD) / (ROW * 2 + 14)).max(1) as usize).enumerate() {
             let r = Rect::new(10, HEAD + 4 + i as i32 * (ROW * 2 + 14), c.w as i32 - 20, ROW * 2 + 6);
             ui::card(c, r);
-            c.text(r.x + 16, r.y + 10, &kit::truncate(&f.mount, 22), 2, theme::text());
+            c.text_fit(r.x + 16, r.y + 10, &f.mount, 2, theme::text(), 264);
             let size = format!("{} of {}", kit::fmt_bytes(f.used), kit::fmt_bytes(f.total));
             c.text(r.x + r.w - Canvas::text_width(&size, 2) - 16, r.y + 10, &size, 2, theme::text_dim());
             let frac = f.used as f32 / f.total.max(1) as f32;

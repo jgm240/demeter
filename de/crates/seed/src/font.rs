@@ -31,9 +31,50 @@ const GLYPHS: [[u8; 5]; 95] = [
     [0x00,0x00,0x77,0x00,0x00], [0x00,0x41,0x36,0x08,0x00], [0x02,0x01,0x02,0x04,0x02],
 ];
 
-/// Glyph columns for `c`; non-printable / non-ASCII renders as `?`.
+/// Characters outside ASCII that look like an ASCII one at this size (accents are dropped
+/// rather than shown as "?", so names such as "Zoë" and "Müller" stay readable).
+fn fold(c: char) -> char {
+    match c {
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => 'a',
+        'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' | 'Ā' => 'A',
+        'ç' | 'ć' | 'č' => 'c',
+        'Ç' | 'Ć' | 'Č' => 'C',
+        'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ę' | 'ě' => 'e',
+        'È' | 'É' | 'Ê' | 'Ë' | 'Ē' | 'Ę' | 'Ě' => 'E',
+        'ì' | 'í' | 'î' | 'ï' | 'ī' => 'i',
+        'Ì' | 'Í' | 'Î' | 'Ï' | 'Ī' => 'I',
+        'ñ' | 'ń' | 'ň' => 'n',
+        'Ñ' | 'Ń' | 'Ň' => 'N',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => 'o',
+        'Ò' | 'Ó' | 'Ô' | 'Õ' | 'Ö' | 'Ø' | 'Ō' | 'Ő' => 'O',
+        'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => 'u',
+        'Ù' | 'Ú' | 'Û' | 'Ü' | 'Ū' | 'Ů' | 'Ű' => 'U',
+        'ý' | 'ÿ' => 'y',
+        'Ý' | 'Ÿ' => 'Y',
+        'š' | 'ś' | 'ß' => 's',
+        'Š' | 'Ś' => 'S',
+        'ž' | 'ź' | 'ż' => 'z',
+        'Ž' | 'Ź' | 'Ż' => 'Z',
+        'ł' => 'l',
+        'Ł' => 'L',
+        'ď' | 'đ' => 'd',
+        'ř' => 'r',
+        'ť' => 't',
+        '\u{2018}' | '\u{2019}' | '\u{2032}' => '\'',
+        '\u{201C}' | '\u{201D}' | '\u{2033}' => '"',
+        '\u{2013}' | '\u{2014}' | '\u{2212}' => '-',
+        '\u{2022}' | '\u{00B7}' | '\u{2026}' => '.',
+        '\u{00A0}' | '\u{2009}' => ' ',
+        '\u{2190}' => '<',
+        '\u{2192}' => '>',
+        _ => c,
+    }
+}
+
+/// Glyph columns for `c`; accented letters and common punctuation use their plain look,
+/// anything else non-printable / non-ASCII renders as `?`.
 pub fn glyph(c: char) -> &'static [u8; 5] {
-    let b = c as u32;
+    let b = fold(c) as u32;
     let i = if (FIRST as u32..=0x7E).contains(&b) { (b - FIRST as u32) as usize } else { (b'?' - FIRST) as usize };
     &GLYPHS[i]
 }
@@ -45,7 +86,10 @@ mod tests {
     fn table_is_complete() {
         assert_eq!(GLYPHS.len(), 95);
         assert_eq!(glyph('A'), &[0x7C, 0x12, 0x11, 0x12, 0x7C]);
-        assert_eq!(glyph('é'), glyph('?'));
+        assert_eq!(glyph('é'), glyph('e'));
+        assert_eq!(glyph('Ü'), glyph('U'));
+        assert_eq!(glyph('\u{2019}'), glyph('\''));
+        assert_eq!(glyph('\u{4e2d}'), glyph('?'));
         assert_eq!(glyph('~'), &[0x02, 0x01, 0x02, 0x04, 0x02]);
     }
 }

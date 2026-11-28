@@ -187,10 +187,10 @@ fn panic_message(p: &Box<dyn Any + Send>) -> String {
 
 fn draw_crash_panel(c: &mut Canvas, title: &str, msg: &str) {
     c.fill(Color::rgb(253, 238, 236));
-    let lines = [format!("{} stopped working", title), msg.chars().take(((c.w as i32 - 24) / 12).max(8) as usize).collect(), "Close this window to continue.".to_string()];
-    for (i, l) in lines.iter().enumerate() {
-        c.text(12, 16 + i as i32 * 26, l, 2, if i == 0 { Color::rgb(183, 28, 28) } else { Color::rgb(60, 40, 40) });
-    }
+    let max_w = c.w as i32 - 24;
+    c.text_fit(12, 16, &format!("{} stopped working", title), 2, Color::rgb(183, 28, 28), max_w);
+    let y = c.text_wrapped(12, 42, msg, 2, Color::rgb(60, 40, 40), max_w, 22);
+    c.text_fit(12, y + 6, "Close this window to continue.", 2, Color::rgb(60, 40, 40), max_w);
 }
 
 /// Draw a window's frame (rounded, with title bar and buttons) at content scale `s`.
@@ -213,8 +213,7 @@ fn frame_canvas(w: &mut Win, active: bool, s: f32) -> Canvas {
         f.circle(18 + i as i32 * 20, cy, 6, *col);
     }
     let tw = Rect::new(70, 0, (fw - 90).max(10), TITLE_H);
-    let shown: String = w.title.chars().take((tw.w / 12).max(1) as usize).collect();
-    f.text_center(tw, &shown, 2, if active { theme::text() } else { theme::text_dim() });
+    f.text_center_fit(tw, &w.title, 2, if active { theme::text() } else { theme::text_dim() }, 0);
     f.fill_rect(Rect::new(0, TITLE_H - 1, fw, 1), theme::border());
     f.blit(&body, 0, TITLE_H);
     f.erase_outside_rrect(CORNER);
@@ -1474,8 +1473,7 @@ impl Shell {
         c.blit(&self.logo, 10, (MENU_H - 20) / 2);
         c.text(38, (MENU_H - 14) / 2, "DiomedesOS", 2, theme::text());
         if let Some(t) = focus.map(|i| self.wins[i].title.clone()) {
-            let shown: String = t.chars().take(((self.w as i32 - 400) / 12).max(4) as usize).collect();
-            c.text(38 + 12 * 12 + 12, (MENU_H - 14) / 2, &shown, 2, theme::accent_dark());
+            c.text_fit(38 + 12 * 12 + 12, (MENU_H - 14) / 2, &t, 2, theme::accent_dark(), (self.w as i32 - 400).max(48));
         }
         let cw = Canvas::text_width(&self.clock_text, 2);
         c.text(self.w as i32 - cw - 16, (MENU_H - 14) / 2, &self.clock_text, 2, theme::text());
@@ -2292,7 +2290,7 @@ mod tests {
         assert_eq!(s.panel_open(), Some(panels::Kind::Quick));
         let r = s.panel.as_ref().unwrap().rect(0);
         // the Shut down button is the fourth of four along the bottom
-        let a = s.event(&Event::Down(r.x + 14 + 3 * 87 + 10, r.y + r.h - 18 - 46 + 10));
+        let a = s.event(&Event::Down(r.x + 14 + 3 * 109 + 10, r.y + r.h - 18 - 46 + 10));
         assert_eq!(a, Action::Power(Power::Shutdown));
         s.event(&Event::Combo(combo::CTRL, ' ')); // open Search, then ask it to restart
         for c in "restart".chars() {

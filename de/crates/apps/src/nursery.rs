@@ -237,7 +237,7 @@ impl App for Nursery {
         for (i, p) in self.list.iter().skip(self.off).take(n).enumerate() {
             let r = Rect::new(10, top + i as i32 * ROW, c.w as i32 - 20, ROW - 2);
             let tag = if self.is_installed(&p.name) { "installed" } else { "" };
-            kit::list_row(c, r, &format!("{}  {}", p.name, kit::truncate(&p.info, 34)), tag, self.off + i == self.sel);
+            kit::list_row(c, r, &format!("{}  {}", p.name, p.info), tag, self.off + i == self.sel);
         }
         let foot = c.h as i32 - 46;
         let label = match (self.tab, self.list.get(self.sel)) {
@@ -251,7 +251,7 @@ impl App for Nursery {
             ui::button(c, Rect::new(250, foot, 90, 34), "Check", false);
         }
         let dots = if self.busy.is_some() { ".".repeat(((self.spin / 400) % 4) as usize) } else { String::new() };
-        c.text(360, foot + 10, &kit::truncate(&format!("{}{}", self.status, dots), 24), 2, theme::text_dim());
+        c.text_fit(360, foot + 10, &format!("{}{}", self.status, dots), 2, theme::text_dim(), 288);
     }
     fn event(&mut self, e: &Event) {
         let h = self.size().1 as i32;

@@ -32,9 +32,8 @@ pub fn list_row(c: &mut Canvas, r: Rect, left: &str, right: &str, selected: bool
     if selected {
         c.rrect(r, 10, theme::accent_soft());
     }
-    let rw = Canvas::text_width(right, 2);
-    let max = ((r.w - rw - 32) / 12).max(1) as usize;
-    c.text(r.x + 12, r.y + (r.h - 14) / 2, &truncate(left, max), 2, theme::text());
+    let rw = Canvas::ink_width(right, 2);
+    c.text_fit(r.x + 12, r.y + (r.h - 14) / 2, left, 2, theme::text(), (r.w - rw - 36).max(24));
     c.text(r.x + r.w - rw - 12, r.y + (r.h - 14) / 2, right, 2, theme::text_dim());
 }
 

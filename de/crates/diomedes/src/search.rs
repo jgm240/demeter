@@ -352,9 +352,7 @@ impl Search {
             let letter: String = it.label.chars().find(|c| c.is_alphanumeric()).map(|c| c.to_uppercase().collect()).unwrap_or_else(|| "·".into());
             c.text_center(ic, &letter, 2, theme::WHITE);
             let hint_w = Canvas::text_width(&it.hint, 2);
-            let room = ((r.w - 60 - hint_w - 24) / 12).max(4) as usize;
-            let shown: String = it.label.chars().take(room).collect();
-            c.text(r.x + 50, r.y + (ROW_H - 14) / 2, &shown, 2, theme::text());
+            c.text_fit(r.x + 50, r.y + (ROW_H - 14) / 2, &it.label, 2, theme::text(), (r.w - 60 - hint_w - 24).max(24));
             c.text(r.x + r.w - hint_w - 14, r.y + (ROW_H - 14) / 2, &it.hint, 2, theme::text_dim());
         }
     }

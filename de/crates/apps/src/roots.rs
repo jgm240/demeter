@@ -147,7 +147,7 @@ impl App for Roots {
         }
         let foot = Rect::new(10, c.h as i32 - 40, 150, 30);
         ui::button(c, foot, "Quit process", self.sel.is_some());
-        c.text(foot.x + foot.w + 14, foot.y + 8, &kit::truncate(&self.message, 28), 2, theme::text_dim());
+        c.text_fit(foot.x + foot.w + 14, foot.y + 8, &self.message, 2, theme::text_dim(), 336);
     }
     fn event(&mut self, e: &Event) {
         let h = self.size().1 as i32;

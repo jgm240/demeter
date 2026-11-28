@@ -329,7 +329,7 @@ impl App for Installer {
                 c.text(x, y, "Where should DiomedesOS go? (the disk is erased)", 2, theme::text());
                 for (i, d) in self.disks.iter().take(8).enumerate() {
                     let r = Rect::new(x - 6, y + 30 + i as i32 * ROW, body.w - 28, ROW - 2);
-                    let label = format!("{}  {}", d.path, kit::truncate(&d.model, 18));
+                    let label = format!("{}  {}", d.path, d.model);
                     let tag = if d.in_use { "in use".to_string() } else { kit::fmt_bytes(d.size) };
                     kit::list_row(c, r, &label, &tag, self.sel == Some(i));
                 }
@@ -364,17 +364,17 @@ impl App for Installer {
                 let rows = ((body.h - 60) / 18).max(1) as usize;
                 let start = self.log.len().saturating_sub(rows);
                 for (i, l) in self.log[start..].iter().enumerate() {
-                    c.text(x, y + 26 + i as i32 * 18, &kit::truncate(l.trim(), ((body.w - 40) / 12) as usize), 2, theme::text_dim());
+                    c.text_fit(x, y + 26 + i as i32 * 18, l.trim(), 2, theme::text_dim(), (body.w - 40));
                 }
                 if let Some(e) = &self.error {
-                    c.text(x, body.y + body.h - 28, &kit::truncate(&format!("Problem: {}", e), ((body.w - 40) / 12) as usize), 2, Color::rgb(214, 69, 65));
+                    c.text_fit(x, body.y + body.h - 28, &format!("Problem: {}", e), 2, Color::rgb(214, 69, 65), (body.w - 40));
                 } else if self.step == Step::Finished {
                     c.text(x, body.y + body.h - 28, if self.live { "Finished. Remove the medium and restart." } else { "Practice run finished." }, 2, theme::accent_dark());
                 }
             }
         }
         if !self.note.is_empty() {
-            c.text(20, c.h as i32 - 62, &kit::truncate(&self.note, ((c.w as i32 - 40) / 12) as usize), 2, Color::rgb(214, 69, 65));
+            c.text_fit(20, c.h as i32 - 62, &self.note, 2, Color::rgb(214, 69, 65), (c.w as i32 - 40));
         }
         let fy = c.h as i32 - 48;
         if matches!(self.step, Step::Disk | Step::Account | Step::Confirm) {
