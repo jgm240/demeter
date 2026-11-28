@@ -25,6 +25,10 @@ pub trait Backend: Send + Sync {
     fn installed(&self) -> Vec<Pkg>;
     fn upgradable(&self) -> Vec<Pkg>;
     fn run(&self, action: Action, pkgs: &[String]) -> Result<String, String>;
+    /// False when the package manager is missing from this system (for example on macOS).
+    fn available(&self) -> bool {
+        true
+    }
 }
 
 /// A package name safe to hand to apt: no leading dash, no odd characters.
@@ -59,6 +63,9 @@ pub fn parse_upgradable(text: &str) -> Vec<Pkg> {
 pub struct Apt;
 
 impl Backend for Apt {
+    fn available(&self) -> bool {
+        std::process::Command::new("apt-cache").arg("--version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().map_or(false, |s| s.success())
+    }
     fn search(&self, q: &str) -> Vec<Pkg> {
         if q.trim().is_empty() || q.starts_with('-') {
             return vec![];
@@ -107,6 +114,7 @@ pub enum Tab {
 
 pub struct Nursery {
     be: Arc<dyn Backend>,
+    pub available: bool,
     pub tab: Tab,
     pub query: String,
     pub list: Vec<Pkg>,
@@ -125,8 +133,9 @@ impl Nursery {
     }
 
     pub fn with_backend(be: Arc<dyn Backend>) -> Self {
-        let installed = be.installed();
-        Nursery { be, tab: Tab::Search, query: String::new(), list: vec![], installed, sel: 0, off: 0, status: String::new(), busy: None, req: None, spin: 0 }
+        let available = be.available();
+        let installed = if available { be.installed() } else { vec![] };
+        Nursery { be, available, tab: Tab::Search, query: String::new(), list: vec![], installed, sel: 0, off: 0, status: String::new(), busy: None, req: None, spin: 0 }
     }
 
     pub fn is_installed(&self, name: &str) -> bool {
@@ -218,6 +227,15 @@ impl App for Nursery {
     }
     fn draw(&mut self, c: &mut Canvas) {
         c.fill(theme::bg());
+        if !self.available {
+            kit::header(c, "Nursery", "unavailable");
+            let r = Rect::new(10, HEAD + 6, c.w as i32 - 20, 230);
+            ui::card(c, r);
+            c.text(r.x + 18, r.y + 18, "Software management needs Debian", 2, theme::text());
+            let body = "Nursery installs, removes and updates software with apt, Debian's package manager, and this system does not have it. On DiomedesOS, which is based on Debian, Nursery works as usual. On macOS or another system, use that system's own package manager instead.";
+            c.text_wrapped(r.x + 18, r.y + 52, body, 2, theme::text_dim(), r.w - 36, 20);
+            return;
+        }
         kit::header(c, "Nursery", &format!("{} installed", self.installed.len()));
         ui::segmented(c, Rect::new(10, HEAD + 4, 300, 30), &["Search", "Installed", "Updates"], self.tab as usize);
         let input = Rect::new(10, HEAD + 42, c.w as i32 - 20, 30);
@@ -254,6 +272,9 @@ impl App for Nursery {
         c.text_fit(360, foot + 10, &format!("{}{}", self.status, dots), 2, theme::text_dim(), 288);
     }
     fn event(&mut self, e: &Event) {
+        if !self.available {
+            return;
+        }
         let h = self.size().1 as i32;
         match *e {
             Event::Down(x, y) => {
@@ -437,5 +458,36 @@ mod tests {
     fn apt_backend_refuses_bad_names_before_running_anything() {
         assert!(Apt.run(Action::Install, &["-o=evil".to_string()]).unwrap_err().contains("odd package name"));
         assert!(Apt.search("--help").is_empty());
+    }
+
+    #[test]
+    fn without_apt_it_explains_instead_of_showing_empty_lists() {
+        struct NoApt;
+        impl Backend for NoApt {
+            fn search(&self, _: &str) -> Vec<Pkg> {
+                panic!("must not search")
+            }
+            fn installed(&self) -> Vec<Pkg> {
+                panic!("must not list")
+            }
+            fn upgradable(&self) -> Vec<Pkg> {
+                panic!("must not list")
+            }
+            fn run(&self, _: Action, _: &[String]) -> Result<String, String> {
+                panic!("must not run")
+            }
+            fn available(&self) -> bool {
+                false
+            }
+        }
+        let mut n = Nursery::with_backend(Arc::new(NoApt));
+        assert!(!n.available);
+        let mut c = Canvas::new(640, 520);
+        n.draw(&mut c);
+        assert!(c.pixels_where(|p| p.a > 0) > 1000);
+        for ev in [Event::Char('a'), Event::Key(Key::Enter), Event::Down(60, HEAD + 100), Event::Down(40, 500)] {
+            n.event(&ev); // nothing happens, nothing panics
+        }
+        assert!(n.query.is_empty());
     }
 }
