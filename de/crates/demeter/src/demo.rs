@@ -96,7 +96,10 @@ mod tests {
         for f in &frames {
             let b = fs::read(f).unwrap();
             assert_eq!(&b[..4], &[0x89, b'P', b'N', b'G']);
-            assert!(b.len() > 100_000, "{:?} looks empty", f);
+            let img = seed::pngdec::decode(&b).unwrap();
+            let first = img.get(0, 0).unwrap();
+            let varied = img.px.chunks(4).step_by(97).filter(|p| p[..3] != [first.r, first.g, first.b]).count();
+            assert!(img.w >= 640 && varied > 200, "{:?} looks empty", f);
         }
         let _ = fs::remove_dir_all(out);
     }
