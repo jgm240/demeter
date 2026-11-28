@@ -1343,6 +1343,7 @@ impl Shell {
                 self.open_builtin(&id);
             }
             Some(Request::Notify(t, x)) => self.post(&t, &x),
+            Some(Request::Screenshot) => self.screenshot(),
             None => {}
         }
     }
@@ -2045,16 +2046,16 @@ mod tests {
         let d = std::env::temp_dir().join(format!("shell-req-{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
         fs::write(d.join("note.txt"), "hello").unwrap();
-        fs::write(d.join("pic.png"), "x").unwrap();
+        fs::write(d.join("song.mp3"), "x").unwrap();
         let mut s = shell();
         s.open_app(Box::new(Opener(Some(d.join("note.txt")))), "opener", 20, 60);
         s.event(&Event::Char('a'));
         assert_eq!(s.window_count(), 2);
         assert_eq!(s.focused_title(), Some("Sprout - note.txt"));
-        s.open_app(Box::new(Opener(Some(d.join("pic.png")))), "opener", 20, 60);
+        s.open_app(Box::new(Opener(Some(d.join("song.mp3")))), "opener", 20, 60);
         s.event(&Event::Char('a'));
-        assert_eq!(s.window_count(), 3, "no app for .png: nothing opens");
-        assert_eq!(s.toast_text(), Some("No app can open pic.png"));
+        assert_eq!(s.window_count(), 3, "no app for .mp3: nothing opens");
+        assert_eq!(s.toast_text(), Some("No app can open song.mp3"));
         let _ = fs::remove_dir_all(d);
     }
 

@@ -54,6 +54,8 @@ pub enum Request {
     OpenApp(String),
     /// Show a notification: (title, text).
     Notify(String, String),
+    /// Take a screenshot of the whole desktop (saved by the host).
+    Screenshot,
 }
 
 /// An app draws into a canvas of `size()` and reacts to events whose pointer coordinates

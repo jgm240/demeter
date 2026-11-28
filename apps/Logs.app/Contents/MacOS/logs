@@ -1,0 +1,4 @@
+#!/bin/sh
+# Built-in Demeter app: demeter hosts it in-process. Open it from the demeter dock.
+echo "Logs is a built-in Demeter app. Launch it from demeter." >&2
+exit 1
