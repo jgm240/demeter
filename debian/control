@@ -11,7 +11,8 @@ Vcs-Git: https://github.com/jgm240/demeter.git
 Package: demeter-shell
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, systemd
-Recommends: demeter-desktop
+Recommends: demeter-desktop, python3
+Suggests: debootstrap, gdisk, dosfstools
 Description: Demeter Shell, a small software-rendered desktop, and its apps
  Demeter Shell draws straight to the Linux framebuffer and reads input from evdev, so it needs
  no display server and no GPU driver. It ships with the Demeter apps (files, notes, terminal,

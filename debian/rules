@@ -15,6 +15,9 @@ override_dh_auto_install:
 	install -D -m 0755 de/target/release/demeter-session debian/demeter-shell/usr/bin/demeter-session
 	install -d debian/demeter-shell/usr/share/demeter/apps
 	cp -a apps/*.app debian/demeter-shell/usr/share/demeter/apps/
+	install -d debian/demeter-shell/usr/share/demeter/installer
+	cp -a installer/demeter_installer installer/install.sh debian/demeter-shell/usr/share/demeter/installer/
+	find debian/demeter-shell/usr/share/demeter/installer -name __pycache__ -prune -exec rm -rf {} +
 	install -D -m 0644 branding/mark.svg debian/demeter-shell/usr/share/icons/hicolor/scalable/apps/demeter.svg
 
 override_dh_auto_clean:

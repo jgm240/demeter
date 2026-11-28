@@ -11,6 +11,7 @@ pub mod clock;
 pub mod disks;
 pub mod gallery;
 pub mod grove;
+pub mod installer;
 pub mod kit;
 pub mod lockpw;
 pub mod logs;
@@ -30,7 +31,7 @@ pub mod tasks;
 pub mod timer;
 pub mod welcome;
 
-pub const BUILTINS: &[&str] = &["grove", "sprout", "stem", "tasks", "petal", "calc", "clock", "settings", "about", "roots", "disks", "logs", "calendar", "timer", "welcome", "nursery", "gallery", "pack", "capture", "sweep", "snake"];
+pub const BUILTINS: &[&str] = &["grove", "sprout", "stem", "tasks", "petal", "calc", "clock", "settings", "about", "roots", "disks", "logs", "calendar", "timer", "welcome", "nursery", "gallery", "pack", "capture", "sweep", "snake", "installer"];
 
 const TEXT_EXTS: &[&str] = &[
     "txt", "md", "markdown", "rs", "toml", "json", "yaml", "yml", "py", "sh", "c", "h", "cpp", "swift", "js", "ts", "html", "css", "csv", "log",
@@ -80,6 +81,7 @@ pub fn create(id: &str, home: &Path) -> Option<Box<dyn App>> {
         "nursery" => Box::new(nursery::Nursery::new()),
         "gallery" => Box::new(gallery::Gallery::new(home.to_path_buf())),
         "pack" => Box::new(pack::Pack::open(&home.join("(choose an archive in Grove)"))),
+        "installer" => Box::new(installer::Installer::new()),
         "sweep" => Box::new(sweep::Sweep::new()),
         "snake" => Box::new(snake::Snake::new()),
         "capture" => Box::new(capture::Capture::new(home.to_path_buf())),
