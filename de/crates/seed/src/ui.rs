@@ -17,11 +17,11 @@ pub fn pill(c: &mut Canvas, r: Rect, fill: Color) {
 pub fn button(c: &mut Canvas, r: Rect, label: &str, primary: bool) {
     if primary {
         pill(c, r, theme::accent());
-        c.text_center_fit(r, label, 2, theme::on_accent(), r.h / 3);
+        c.text_center_fit(r, label, 2, theme::on_accent(), r.h / 4);
     } else {
         pill(c, r, theme::surface());
         c.rrect_stroke(r, r.h / 2, theme::border());
-        c.text_center_fit(r, label, 2, theme::text(), r.h / 3);
+        c.text_center_fit(r, label, 2, theme::text(), r.h / 4);
     }
 }
 
@@ -54,9 +54,9 @@ pub fn segmented(c: &mut Canvas, r: Rect, labels: &[&str], selected: usize) {
         let inner = Rect::new(seg.x + 3, seg.y + 3, seg.w - 6, seg.h - 6);
         if i == selected {
             pill(c, inner, theme::accent());
-            c.text_center(inner, labels[i], 2, theme::on_accent());
+            c.text_center_fit(inner, labels[i], 2, theme::on_accent(), 6);
         } else {
-            c.text_center(inner, labels[i], 2, theme::text_dim());
+            c.text_center_fit(inner, labels[i], 2, theme::text_dim(), 6);
         }
     }
 }

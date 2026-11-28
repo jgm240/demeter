@@ -10,3 +10,4 @@ pub mod search;
 pub mod app_grid;
 pub mod shell;
 pub mod vm;
+pub mod widgets;

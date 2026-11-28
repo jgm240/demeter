@@ -114,7 +114,7 @@ impl App for Gallery {
         kit::header(c, "Gallery", &format!("{} pictures", self.files.len()));
         if self.files.is_empty() {
             c.text(20, HEAD + 20, "No PNG pictures in this folder yet.", 2, theme::text_dim());
-            c.text_fit(20, HEAD + 44, &self.dir.to_string_lossy(), 2, theme::text_dim(), (c.w as i32 - 40));
+            c.text_fit(20, HEAD + 44, &self.dir.to_string_lossy(), 2, theme::text_dim(), c.w as i32 - 40);
             return;
         }
         let cols = self.cols(c.w as i32);

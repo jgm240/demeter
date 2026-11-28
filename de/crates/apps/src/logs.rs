@@ -54,7 +54,7 @@ impl App for Logs {
         let area = Rect::new(10, HEAD + 2, c.w as i32 - 20, c.h as i32 - HEAD - 52);
         ui::card(c, area);
         for (i, l) in shown.iter().skip(self.off).take(vis).enumerate() {
-            c.text_fit(area.x + 10, area.y + 8 + i as i32 * 18, l, 2, theme::text(), (area.w - 20));
+            c.text_fit(area.x + 10, area.y + 8 + i as i32 * 18, l, 2, theme::text(), area.w - 20);
         }
         let input = Rect::new(12, c.h as i32 - 40, c.w as i32 - 24, 30);
         ui::pill(c, input, theme::surface());

@@ -159,6 +159,7 @@ pub struct Shell {
     ticking: bool,
     accent_for: String,
     last_auto_dark: Option<bool>,
+    widgets: crate::widgets::Widgets,
 }
 
 /// Run `f` on a window's app; a panic marks that window as crashed instead of taking down diomedes.
@@ -224,6 +225,7 @@ fn frame_canvas(w: &mut Win, active: bool, s: f32) -> Canvas {
 impl Shell {
     pub fn new(w: u32, h: u32, bundles: Vec<Bundle>, home: PathBuf, clock_text: &str) -> Self {
         settings::load_from(&home.join(".diomedes/settings.txt"));
+        let widgets = crate::widgets::Widgets::new(home.clone());
         Shell {
             w,
             h,
@@ -257,6 +259,7 @@ impl Shell {
             ticking: false,
             accent_for: String::new(),
             last_auto_dark: None,
+            widgets,
         }
     }
 
@@ -271,6 +274,11 @@ impl Shell {
     }
 
     /// Override the user's animation setting for this shell.
+    /// Force the desktop widgets on or off regardless of the setting (tests).
+    pub fn set_widgets(&mut self, on: Option<bool>) {
+        self.widgets.force = on;
+    }
+
     pub fn set_animations(&mut self, on: Option<bool>) {
         self.anim_override = on;
     }
@@ -305,7 +313,7 @@ impl Shell {
     /// True while any window animation is running (hosts should redraw every frame).
     pub fn animating(&mut self) -> bool {
         self.tick();
-        self.ticking || self.wins.iter().any(|w| !matches!(w.motion, Motion::None))
+        self.ticking || self.widgets.busy() || self.wins.iter().any(|w| !matches!(w.motion, Motion::None))
     }
 
     /// Resize the desktop (the host window changed size). Closes AppGrid, whose layout is fixed.
@@ -1069,6 +1077,7 @@ impl Shell {
     /// Idle lock, automatic dark mode, and the accent taken from the wallpaper.
     fn housekeeping(&mut self) {
         let now = self.now_ms();
+        self.widgets.update(now);
         let minutes = settings::get_int("lock_timeout", 0);
         if minutes > 0 && self.lock.is_none() && now.saturating_sub(self.last_input) > minutes as u64 * 60_000 {
             self.lock();
@@ -1254,6 +1263,8 @@ impl Shell {
                     } else {
                         self.forward_pointer(e);
                     }
+                } else if let Some(app) = self.widgets.hit(self.w as i32, self.h as i32, x, y) {
+                    self.open_at(app, 120, MENU_H + 40);
                 }
                 Action::None
             }
@@ -1424,6 +1435,7 @@ impl Shell {
         let now = self.now_ms();
         let mut c = Canvas::new(self.w, self.h);
         self.paint_wallpaper(&mut c);
+        self.widgets.draw(&mut c);
 
         let focus = self.focused();
         let mut overlays: Vec<Overlay> = vec![];
@@ -2278,6 +2290,34 @@ mod tests {
         assert_eq!(s.notification_count(), 0);
         s.event(&Event::Key(seed::Key::Escape));
         assert_eq!(s.panel_open(), None);
+        settings::reset_for_tests();
+    }
+
+    #[test]
+    fn clicking_a_desktop_widget_opens_its_app() {
+        let _g = settings::TEST_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        settings::reset_for_tests();
+        let home = unique_home();
+        let now = diomedes_apps::newsdata::now_secs();
+        let item = diomedes_apps::newsdata::Item { source: "BBC News".into(), title: "A headline".into(), link: "https://x".into(), summary: String::new(), ts: now };
+        diomedes_apps::newsdata::save_cache(&home, &[item], now);
+        let mut s = Shell::new(1280, 800, vec![bundle("Weather", Some("weather")), bundle("News", Some("news"))], home, "12:00");
+        s.set_fixed_time_ms(Some(0));
+        s.set_animations(Some(false));
+        click(&mut s, 1100, 100);
+        assert_eq!(s.window_count(), 0, "widgets are off by default, so the desktop ignores the click");
+        s.set_widgets(Some(true));
+        let (wr, nr) = s.widgets.layout(1280, 800);
+        let mut c = s.render();
+        assert!(c.pixels_where(|p| p.a > 0) > 0);
+        click(&mut s, wr.x + 30, wr.y + 30);
+        assert_eq!(s.window_count(), 1);
+        assert_eq!(s.focused_title(), Some("Weather"));
+        s.close_all();
+        click(&mut s, nr.unwrap().x + 30, nr.unwrap().y + 50);
+        assert_eq!(s.focused_title(), Some("News"));
+        c = s.render();
+        assert!(c.w == 1280);
         settings::reset_for_tests();
     }
 

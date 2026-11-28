@@ -15,12 +15,19 @@ top of a normal Debian system. MIT licensed.
 **Desktop.** Search (Ctrl+Space by default, and you can record your own shortcut), four
 workspaces, window snapping and tiling, a notification centre, quick settings, a lock screen,
 auto dark mode, an accent colour taken from the wallpaper, a time-of-day "Daybreak" wallpaper,
-four 3D wallpapers, and a dock that keeps your favourites and running apps.
+four 3D wallpapers, a dock that keeps your favourites and running apps, and optional desktop
+widgets (weather and headlines, turned on in Quick Settings).
 
-**Apps** (22): Grove (files), Sprout (notes and code with syntax highlighting and inline Markdown),
+**Apps** (24): Grove (files), Sprout (notes and code with syntax highlighting and inline Markdown),
 Stem (terminal with tabs), Tasks, Petal (paint), Calc, Clock, Settings, About, Roots (system
 monitor), Disks, Logs, Calendar, Timer, Welcome, Nursery (software, a front end for `apt`),
-Gallery (PNG viewer), Pack (zip, tar, tar.gz), Capture (screenshots), Sweep, Snake, and Installer.
+Gallery (PNG viewer), Pack (zip, tar, tar.gz), Capture (screenshots), Sweep, Snake, Installer, News (BBC, NPR, The Guardian, DW or any RSS/Atom feed) and
+Weather (wttr.in, with a three day forecast).
+
+**Network use.** Only News, Weather and the desktop widgets go online, and only when opened or
+switched on. They run `curl` (there is no TLS in the standard library). Weather asks wttr.in; if
+you leave the place empty, wttr.in guesses it from your network address. The last answers are
+kept in `~/.diomedes/cache` so both work offline.
 
 **Settings:** appearance, wallpaper, windows, dock, shortcuts, security (lock password, idle lock),
 network (Wi-Fi), time zone.

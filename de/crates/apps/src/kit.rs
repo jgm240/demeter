@@ -62,6 +62,26 @@ pub fn run(cmd: &str, args: &[&str]) -> Option<String> {
     if o.status.success() { Some(String::from_utf8_lossy(&o.stdout).into_owned()) } else { None }
 }
 
+/// Open a web address in the system's browser (best effort; false if there is none).
+pub fn open_url(url: &str) -> bool {
+    use std::process::Stdio;
+    if !crate::net::url_ok(url) || crate::net::offline() {
+        return false;
+    }
+    ["xdg-open", "open"].iter().any(|prog| Command::new(prog).arg(url).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok())
+}
+
+/// `lines` cut to `n`, with ".." added to the last one when something was left out.
+pub fn clamp_lines(mut lines: Vec<String>, n: usize) -> Vec<String> {
+    if lines.len() > n && n > 0 {
+        lines.truncate(n);
+        let last = lines.last_mut().unwrap();
+        let keep = last.chars().count().saturating_sub(2);
+        *last = last.chars().take(keep).collect::<String>() + "..";
+    }
+    lines
+}
+
 /// Move a scroll offset by `lines`, keeping it inside the list.
 pub fn scroll(off: &mut usize, lines: i32, total: usize, visible: usize) {
     let max = total.saturating_sub(visible) as i32;

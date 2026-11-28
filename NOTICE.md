@@ -30,6 +30,8 @@ sources and license texts that its packages require.
 | --- | --- | --- | --- |
 | Debian packages (base system, kernel, GRUB, network manager, ...) | installer, live ISO | various (GPL, etc.) | From deb.debian.org at install/build time. |
 | Alpine Linux `linux-virt` kernel and modules | `tools/vm/build.sh --download` | GPL and others | Only to boot the quick preview VM. |
+| News feeds (BBC, NPR, The Guardian, Deutsche Welle, ...) | News app, desktop widget | the publishers' own terms | Headlines and short summaries are fetched on demand and cached in your home folder; nothing is bundled. Check each publisher's feed terms before relying on them. |
+| Weather from wttr.in | Weather app, desktop widget | wttr.in's terms | Fetched on demand with `curl`; no data is bundled. |
 | Rust standard library for extra targets | `rustup target add ...` | MIT / Apache-2.0 | Installed by `rustup` into your own toolchain. |
 
 ## Names and trademarks

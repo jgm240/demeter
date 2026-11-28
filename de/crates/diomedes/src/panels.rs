@@ -36,13 +36,15 @@ pub const ACCENTS: [(u8, u8, u8); 8] = [
 ];
 
 /// (setting key or "dark"/"animations"/"clock24", label)
-pub const TILES: [(&str, &str); 6] = [
+pub const TILES: [(&str, &str); 8] = [
     ("dark", "Dark mode"),
     ("dnd", "Do not disturb"),
     ("animations", "Animations"),
     ("auto_dark", "Auto dark"),
     ("clock24", "24-hour clock"),
     ("accent_auto", "Wallpaper tint"),
+    ("widgets", "News + weather"),
+    ("weather_f", "Fahrenheit"),
 ];
 
 pub fn tile_on(key: &str) -> bool {
@@ -79,7 +81,7 @@ impl Panel {
 
     pub fn rect(&self, notices: usize) -> Rect {
         let h = match self.kind {
-            Kind::Quick => 14 + 28 + 3 * 70 + 16 + 40 + 16 + 46 + 18,
+            Kind::Quick => 14 + 28 + 4 * 70 + 16 + 40 + 16 + 46 + 18,
             Kind::Notifications => 14 + 36 + (notices.clamp(1, 6) as i32) * 70 + 14,
         };
         Rect::new(self.w - PANEL_W - 12, TOP, PANEL_W, h)
@@ -91,7 +93,7 @@ impl Panel {
     }
     fn swatch_pos(&self, i: usize) -> (i32, i32) {
         let r = self.rect(0);
-        (r.x + 36 + i as i32 * 54, r.y + 14 + 28 + 3 * 70 + 16 + 20)
+        (r.x + 36 + i as i32 * 54, r.y + 14 + 28 + 4 * 70 + 16 + 20)
     }
     fn button_rect(&self, i: usize) -> Rect {
         let r = self.rect(0);

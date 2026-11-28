@@ -1,0 +1,4 @@
+#!/bin/sh
+# Built-in DiomedesOS app: diomedes hosts it in-process. Open it from the diomedes dock.
+echo "Weather is a built-in DiomedesOS app. Launch it from diomedes." >&2
+exit 1

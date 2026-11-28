@@ -364,17 +364,17 @@ impl App for Installer {
                 let rows = ((body.h - 60) / 18).max(1) as usize;
                 let start = self.log.len().saturating_sub(rows);
                 for (i, l) in self.log[start..].iter().enumerate() {
-                    c.text_fit(x, y + 26 + i as i32 * 18, l.trim(), 2, theme::text_dim(), (body.w - 40));
+                    c.text_fit(x, y + 26 + i as i32 * 18, l.trim(), 2, theme::text_dim(), body.w - 40);
                 }
                 if let Some(e) = &self.error {
-                    c.text_fit(x, body.y + body.h - 28, &format!("Problem: {}", e), 2, Color::rgb(214, 69, 65), (body.w - 40));
+                    c.text_fit(x, body.y + body.h - 28, &format!("Problem: {}", e), 2, Color::rgb(214, 69, 65), body.w - 40);
                 } else if self.step == Step::Finished {
                     c.text(x, body.y + body.h - 28, if self.live { "Finished. Remove the medium and restart." } else { "Practice run finished." }, 2, theme::accent_dark());
                 }
             }
         }
         if !self.note.is_empty() {
-            c.text_fit(20, c.h as i32 - 62, &self.note, 2, Color::rgb(214, 69, 65), (c.w as i32 - 40));
+            c.text_fit(20, c.h as i32 - 62, &self.note, 2, Color::rgb(214, 69, 65), c.w as i32 - 40);
         }
         let fy = c.h as i32 - 48;
         if matches!(self.step, Step::Disk | Step::Account | Step::Confirm) {
