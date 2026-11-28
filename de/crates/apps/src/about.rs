@@ -1,4 +1,4 @@
-//! About Demeter.
+//! About DemeterOS.
 use seed::{icons, theme, ui, App, Canvas, Event, Rect};
 use std::process::Command;
 
@@ -25,7 +25,7 @@ impl About {
 
 impl App for About {
     fn title(&self) -> String {
-        "About Demeter".into()
+        "About DemeterOS".into()
     }
     fn size(&self) -> (u32, u32) {
         (380, 270)
@@ -36,12 +36,12 @@ impl App for About {
         ui::card(c, Rect::new(12, 12, c.w as i32 - 24, c.h as i32 - 24));
         let mid = c.w as i32 / 2;
         c.blit(&icons::logo(96), mid - 48, 28);
-        let t = "Demeter";
+        let t = "DemeterOS";
         c.text(mid - (Canvas::text_width(t, 3) - 3) / 2, 134, t, 3, theme::text());
         let lines = [
             "Version 0.1 (prototype)".to_string(),
             format!("Kernel: {}", self.kernel),
-            "Shell: Demeter Shell".to_string(),
+            "Shell: DemeterOS Shell".to_string(),
             "Toolkit: seed".to_string(),
         ];
         for (i, l) in lines.iter().enumerate() {

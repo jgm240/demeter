@@ -1,4 +1,4 @@
-// Demeter Shell for macOS: shows the desktop in a normal window under the host's own window
+// DemeterOS Shell for macOS: shows the desktop in a normal window under the host's own window
 // manager. This file owns the window, mouse, keyboard and macOS file icons; all desktop logic
 // lives in the Rust core (de/crates/host). Nothing is copied from macOS.
 import AppKit
@@ -301,7 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Demeter Shell"
+        window.title = "DemeterOS Shell"
         window.contentView = view
         window.acceptsMouseMovedEvents = true
         window.collectionBehavior = [.fullScreenPrimary]
@@ -319,7 +319,7 @@ func buildMenu() {
     let main = NSMenu()
     let appItem = NSMenuItem(); main.addItem(appItem)
     let appMenu = NSMenu(); appItem.submenu = appMenu
-    appMenu.addItem(withTitle: "Quit Demeter Shell", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: "Quit DemeterOS Shell", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     let viewItem = NSMenuItem(); main.addItem(viewItem)
     let viewMenu = NSMenu(title: "View"); viewItem.submenu = viewMenu
     let fs = viewMenu.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
@@ -358,8 +358,8 @@ if let path = opts.snapshot {
         }
     }
     let scene: [(String, Int, Int, String)] = [
-        ("grove", 20, 48, ""), ("sprout", 560, 48, "Demeter Shell on macOS\nNow with a polished look"), ("calc", 1090, 48, "6*7="),
-        ("settings", 20, 480, ""), ("tasks", 700, 480, "Ship Demeter\nTest the new theme\nPick an accent\n"), ("about", 1080, 480, ""),
+        ("grove", 20, 48, ""), ("sprout", 560, 48, "DemeterOS Shell on macOS\nNow with a polished look"), ("calc", 1090, 48, "6*7="),
+        ("settings", 20, 480, ""), ("tasks", 700, 480, "Ship DemeterOS\nTest the new theme\nPick an accent\n"), ("about", 1080, 480, ""),
     ]
     for (id, x, y, text) in scene where opts.width > x + 200 {
         demeter_open(desktop.host, id, Int32(x), Int32(y))

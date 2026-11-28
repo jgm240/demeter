@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the Demeter desktop for the live user, and let that user run the installer without a password.
+# Start the DemeterOS desktop for the live user, and let that user run the installer without a password.
 set -e
 systemctl enable demeter-session@demeter.service || true
 echo 'demeter ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-demeter-live

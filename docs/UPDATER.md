@@ -1,6 +1,6 @@
 # Updater (private repository)
 
-`updater/` updates a Demeter install from the GitHub repository, including a **private** one,
+`updater/` updates a DemeterOS install from the GitHub repository, including a **private** one,
 using your own GitHub token. Python standard library only (works with macOS's `/usr/bin/python3`).
 
 ```sh
@@ -60,8 +60,8 @@ change anything even if it leaks. A classic `repo` token or `gh`'s login works, 
 ## Not covered yet
 
 - Nothing runs automatically; there is no background check, and the Settings app has no update screen.
-- It updates a Demeter source/install folder. An installed system's Debian packages are updated
-  with `apt` (the Nursery app does this); Demeter's own packages will come from a package
+- It updates a DemeterOS source/install folder. An installed system's Debian packages are updated
+  with `apt` (the Nursery app does this); DemeterOS's own packages will come from a package
   repository once one exists.
 
 Tests: `python3 -m unittest discover -s updater/tests` (a fake GitHub on localhost; no network).

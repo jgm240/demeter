@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the Demeter live/installer ISO. Needs a Debian (or Ubuntu) machine with: live-build,
+# Build the DemeterOS live/installer ISO. Needs a Debian (or Ubuntu) machine with: live-build,
 # debhelper, cargo, rustc, and root. UNVERIFIED: not yet run end to end; expect to fix small things.
 #   sudo tools/build-iso.sh            # amd64
 #   DEMETER_ARCH=arm64 sudo -E tools/build-iso.sh
@@ -9,7 +9,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ "$(id -u)" = "0" ] || { echo "Run as root (sudo): live-build needs it." >&2; exit 2; }
 for t in lb dpkg-buildpackage cargo; do command -v "$t" >/dev/null || { echo "missing tool: $t (apt install live-build debhelper cargo)" >&2; exit 1; }; done
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-echo "== building the Demeter packages"
+echo "== building the DemeterOS packages"
 (cd "$root" && dpkg-buildpackage -us -uc -b)
 mkdir -p "$work/lb"
 cp -a "$root/packaging/live-build/." "$work/lb/"

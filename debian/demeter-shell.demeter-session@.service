@@ -1,5 +1,5 @@
 [Unit]
-Description=Demeter desktop session for %i
+Description=DemeterOS desktop session for %i
 After=systemd-user-sessions.service systemd-logind.service getty@tty1.service
 Conflicts=getty@tty1.service
 Wants=systemd-logind.service

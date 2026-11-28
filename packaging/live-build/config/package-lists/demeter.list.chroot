@@ -1,4 +1,4 @@
-# Debian packages in the live image (Demeter's own .debs come from config/packages.chroot/)
+# Debian packages in the live image (DemeterOS's own .debs come from config/packages.chroot/)
 live-boot
 live-config
 live-config-systemd

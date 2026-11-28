@@ -15,13 +15,13 @@ pub const MENU_H: i32 = 30;
 pub const TITLE_H: i32 = 32;
 const ICON: i32 = 64;
 const GAP: i32 = 14;
-const SEP: i32 = 22; // extra space between Demeter apps and external apps in the dock
+const SEP: i32 = 22; // extra space between DemeterOS apps and external apps in the dock
 const TOAST_TIME: Duration = Duration::from_millis(2500);
 const CORNER: i32 = 12;
 const LAUNCH_MS: u64 = 560;
 pub const WORKSPACES: usize = 4;
 const DOCK_DEFAULT: &str = "grove,sprout,stem,tasks,nursery,petal,calc,clock,settings";
-const DOCK_ALL_BELOW: usize = 10; // with this many Demeter apps or fewer, the dock shows all of them
+const DOCK_ALL_BELOW: usize = 10; // with this many DemeterOS apps or fewer, the dock shows all of them
 const MOVE_MS: u64 = 260;
 const LIFT: f32 = 46.0; // how far a launching icon levitates above the dock
 
@@ -343,7 +343,7 @@ impl Shell {
     }
 
     /// Bundle indexes shown in the dock, in order: external bundles and running apps always;
-    /// Demeter apps when there are few of them, otherwise your favourites (`dock_apps`).
+    /// DemeterOS apps when there are few of them, otherwise your favourites (`dock_apps`).
     fn dock_list(&self) -> Vec<usize> {
         let builtins = self.bundles.iter().filter(|b| b.builtin.is_some()).count();
         let favs = settings::get_or("dock_apps", DOCK_DEFAULT);
@@ -359,7 +359,7 @@ impl Shell {
             .collect()
     }
 
-    /// Dock slot of the first external bundle, when Demeter apps come before it.
+    /// Dock slot of the first external bundle, when DemeterOS apps come before it.
     fn sep_index(&self) -> Option<usize> {
         let k = self.dock_list().iter().position(|&i| self.bundles[i].builtin.is_none())?;
         if k > 0 { Some(k) } else { None }
@@ -1472,7 +1472,7 @@ impl Shell {
         c.fill_rect(Rect::new(0, 0, self.w as i32, MENU_H), bar);
         c.fill_rect(Rect::new(0, MENU_H - 1, self.w as i32, 1), Color::rgba(0, 0, 0, if theme::dark() { 70 } else { 28 }));
         c.blit(&self.logo, 10, (MENU_H - 20) / 2);
-        c.text(38, (MENU_H - 14) / 2, "Demeter", 2, theme::text());
+        c.text(38, (MENU_H - 14) / 2, "DemeterOS", 2, theme::text());
         if let Some(t) = focus.map(|i| self.wins[i].title.clone()) {
             let shown: String = t.chars().take(((self.w as i32 - 400) / 12).max(4) as usize).collect();
             c.text(38 + 12 * 12 + 12, (MENU_H - 14) / 2, &shown, 2, theme::accent_dark());

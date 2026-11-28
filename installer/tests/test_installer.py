@@ -121,12 +121,12 @@ class PlanTests(unittest.TestCase):
     def test_both_grub_installs_and_branding(self):
         gi = [c for c in self.cmds if "grub-install" in c]
         self.assertEqual(len(gi), 2)
-        self.assertIn("--bootloader-id=Demeter", gi[0])
+        self.assertIn("--bootloader-id=DemeterOS", gi[0])
         self.assertIn("--removable", gi[1])
         w = {s.write(None)[0]: s.write(None)[1] for s in self.steps if s.write and "fstab" not in s.why}
-        self.assertIn('GRUB_DISTRIBUTOR="Demeter"', w["/target/etc/default/grub.d/demeter.cfg"])
+        self.assertIn('GRUB_DISTRIBUTOR="DemeterOS"', w["/target/etc/default/grub.d/demeter.cfg"])
         osr = w["/target/usr/lib/os-release"]
-        self.assertIn("ID=demeter", osr)
+        self.assertIn("ID=demeteros", osr)
         self.assertIn("ID_LIKE=debian", osr)
         self.assertIn("based on Debian", osr)
         self.assertIn(["chroot", "/target", "dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release"], self.cmds)

@@ -6,7 +6,7 @@
 
 typedef struct DemeterHost DemeterHost;
 
-// apps_dir: folder of Demeter .app bundles. pins: newline-separated external .app paths.
+// apps_dir: folder of DemeterOS .app bundles. pins: newline-separated external .app paths.
 DemeterHost *demeter_create(uint32_t w, uint32_t h, const char *apps_dir, const char *home, const char *pins);
 void demeter_destroy(DemeterHost *);
 void demeter_resize(DemeterHost *, uint32_t w, uint32_t h);

@@ -1,4 +1,4 @@
-//! demeter: Demeter's desktop environment (shell, window manager, bundle support).
+//! demeter: DemeterOS's desktop environment (shell, window manager, bundle support).
 pub mod brand;
 pub mod bundle;
 pub mod demo;

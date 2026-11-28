@@ -1,6 +1,6 @@
-"""Demeter installer: erases one disk and installs Demeter (based on Debian) on it.
+"""DemeterOS installer: erases one disk and installs DemeterOS (based on Debian) on it.
 
-Run it from a Debian-based live system (the Demeter live image, or any Debian live image with
+Run it from a Debian-based live system (the DemeterOS live image, or any Debian live image with
 `debootstrap`, `gdisk` and `dosfstools`) as root. By default it only PRINTS what it would do.
 """
 import argparse
@@ -15,7 +15,7 @@ from .disks import GIB
 from .runner import Runner
 
 BANNER = """
-  Demeter installer
+  DemeterOS installer
   -----------------
 """
 
@@ -46,7 +46,7 @@ def build_parser():
     ap.add_argument("--suite", default=plan.SUITE, help="Debian suite (default: %(default)s)")
     ap.add_argument("--mirror", default=plan.MIRROR)
     ap.add_argument("--payload-dir", help="folder with the demeter-*.deb packages")
-    ap.add_argument("--base-only", action="store_true", help="install plain Debian without the Demeter packages")
+    ap.add_argument("--base-only", action="store_true", help="install plain Debian without the DemeterOS packages")
     ap.add_argument("--config", help="JSON file with any of the options above (no password in it)")
     ap.add_argument("--yes", action="store_true", help="accept defaults without asking")
     return ap
@@ -98,14 +98,14 @@ def main(argv=None, input_fn=input, getpass_fn=getpass.getpass, stdin=None):
 
     print(BANNER)
     if not a.simulate and sys.platform != "linux":
-        print("The installer runs on Linux (the Demeter live system). Try --simulate to see how it works.")
+        print("The installer runs on Linux (the DemeterOS live system). Try --simulate to see how it works.")
         return 2
     if a.execute:
         if os.geteuid() != 0:
             print("Run as root (sudo) to install.")
             return 2
         if not os.path.isdir("/sys/firmware/efi"):
-            print("This machine did not boot in UEFI mode. Demeter needs UEFI (BIOS is not supported yet).")
+            print("This machine did not boot in UEFI mode. DemeterOS needs UEFI (BIOS is not supported yet).")
             return 2
 
     runner = Runner(execute=a.execute, simulate=a.simulate)
@@ -159,7 +159,7 @@ def main(argv=None, input_fn=input, getpass_fn=getpass.getpass, stdin=None):
         return 7
     print()
     if a.execute:
-        print("Done. Remove the installation medium and reboot into Demeter.")
+        print("Done. Remove the installation medium and reboot into DemeterOS.")
     else:
         print("(Nothing was changed: this was a %s. Add --execute on the live system to install.)" %
               ("simulation" if a.simulate else "dry run"))

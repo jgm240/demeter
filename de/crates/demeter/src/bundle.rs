@@ -1,9 +1,9 @@
 //! `.app` bundle support: discovery, Info.plist reading (XML or binary), and launching.
 //!
 //! Two kinds of bundle:
-//! * Demeter bundles carry a `DemeterBuiltin` key and are hosted in-process by demeter.
+//! * DemeterOS bundles carry a `DemeterBuiltin` key and are hosted in-process by demeter.
 //! * Any other `.app` bundle (one you pin with `--pin`) is launched as its own process by the host.
-//!   Whether it can *run* depends on what it links against; Demeter does not provide it.
+//!   Whether it can *run* depends on what it links against; DemeterOS does not provide it.
 use seed::plist::{self, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,7 +66,7 @@ pub fn discover(dir: &Path) -> Vec<Bundle> {
     v
 }
 
-/// Dock order: Demeter's own apps first, then external bundles; each group keeps its order.
+/// Dock order: DemeterOS's own apps first, then external bundles; each group keeps its order.
 pub fn dock_order(mut v: Vec<Bundle>) -> Vec<Bundle> {
     v.sort_by_key(|b| b.builtin.is_none()); // stable
     v
@@ -76,7 +76,7 @@ pub fn dock_order(mut v: Vec<Bundle>) -> Vec<Bundle> {
 /// sets the app up properly), else executes the bundle's binary directly.
 pub fn launch_command(b: &Bundle) -> Result<Command, String> {
     if b.builtin.is_some() {
-        return Err(format!("{} is a built-in Demeter app; demeter hosts it", b.name));
+        return Err(format!("{} is a built-in DemeterOS app; demeter hosts it", b.name));
     }
     let open = Path::new("/usr/bin/open");
     if open.exists() {

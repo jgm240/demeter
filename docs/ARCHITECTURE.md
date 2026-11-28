@@ -1,23 +1,23 @@
-# Demeter architecture
+# DemeterOS architecture
 
-Demeter is a Linux distribution **based on Debian**. It adds a small, software-rendered desktop
-(Demeter Shell), its own apps, an installer and an updater. Everything else (kernel, userland,
+DemeterOS is a Linux distribution **based on Debian**. It adds a small, software-rendered desktop
+(DemeterOS Shell), its own apps, an installer and an updater. Everything else (kernel, userland,
 package manager, security updates) is Debian, installed from Debian's own mirrors.
 
 ## What "based on Debian" means
 
 - The installed system is a normal Debian 13 ("trixie") system created with `debootstrap`.
-- Demeter adds a few packages on top: `demeter-shell` (the desktop, the apps and a systemd
+- DemeterOS adds a few packages on top: `demeter-shell` (the desktop, the apps and a systemd
   session service) and `demeter-desktop` (a metapackage that pulls in what a usable desktop
   needs). They are built from this repository (`debian/`).
-- `/etc/os-release` says `ID=demeter`, `ID_LIKE=debian`, so tools that understand Debian
+- `/etc/os-release` says `ID=demeteros`, `ID_LIKE=debian`, so tools that understand Debian
   derivatives treat it as one. Debian's own file is kept aside with `dpkg-divert`.
 - Packages come from Debian (`apt`). The **Nursery** app is a front end for `apt`.
-- Demeter is not Debian and is not endorsed by the Debian project; see [NOTICE.md](../NOTICE.md).
+- DemeterOS is not Debian and is not endorsed by the Debian project; see [NOTICE.md](../NOTICE.md).
 
 ## Design choices
 
-1. **No display server, no GPU driver needed.** Demeter Shell is software-rendered and draws
+1. **No display server, no GPU driver needed.** DemeterOS Shell is software-rendered and draws
    to the Linux framebuffer (`/dev/fb0`), reading input from evdev. It works on any machine
    Linux can boot, at the cost of no GPU acceleration.
 2. **Apps** use the `seed` toolkit and ship as bundles (a folder with an `Info.plist`). They run
@@ -31,7 +31,7 @@ package manager, security updates) is Debian, installed from Debian's own mirror
  live ISO (live-build) ──► installer (Python) ──► debootstrap Debian ──► + demeter-desktop
                                                          │
  installed system                                        ▼
-   Debian base ── systemd ── demeter-session@USER.service ──► demeter-session (Demeter Shell)
+   Debian base ── systemd ── demeter-session@USER.service ──► demeter-session (DemeterOS Shell)
                                                                  ├─ seed toolkit (canvas, widgets, theme)
                                                                  └─ apps (bundles in /usr/share/demeter/apps)
  updater (Python) ── private GitHub repo ──► source/install folder (with rollback)
@@ -42,7 +42,7 @@ package manager, security updates) is Debian, installed from Debian's own mirror
 
 | Part | State |
 | --- | --- |
-| Demeter Shell and apps | working; run in a macOS window ([HOST.md](HOST.md)) and a Linux preview VM ([VM.md](VM.md)) |
+| DemeterOS Shell and apps | working; run in a macOS window ([HOST.md](HOST.md)) and a Linux preview VM ([VM.md](VM.md)) |
 | Installer (`installer/`) | plan builder and dry-run tested; **not yet run on a real disk** |
 | Debian packages (`debian/`) | written; **not yet built** |
 | Live ISO (`packaging/live-build`, `tools/build-iso.sh`) | written; **not yet built** |
@@ -52,11 +52,11 @@ package manager, security updates) is Debian, installed from Debian's own mirror
 ## Apple Silicon
 
 Debian does not boot on Apple Silicon Macs by itself. The Asahi Linux project supplies the
-bootloader chain and kernel for that. Demeter's installer targets UEFI machines (PCs, ARM
+bootloader chain and kernel for that. DemeterOS's installer targets UEFI machines (PCs, ARM
 servers, virtual machines). Running it on an Apple Silicon Mac would mean first installing
 Asahi's UEFI environment; that path is untested here.
 
-## Demeter Shell
+## DemeterOS Shell
 
 - `seed`: canvas (software rasteriser), bitmap font, widgets, events, PNG encoder, plist parser,
   theme and settings, 3D wallpapers, procedural icons and logo.

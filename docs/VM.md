@@ -1,9 +1,9 @@
 # demeter preview VM (QEMU)
 
 A QEMU virtual machine that boots a small **Linux** guest whose only job is to run demeter
-and the Demeter apps. It is a way to *see and use the desktop today*.
+and the DemeterOS apps. It is a way to *see and use the desktop today*.
 
-**It is not the installed Demeter system.** This VM boots a minimal Linux (Alpine's `linux-virt`
+**It is not the installed DemeterOS system.** This VM boots a minimal Linux (Alpine's `linux-virt`
 kernel, for a quick download) straight into the desktop and apps; there is no Debian userland in
 it. To try the real thing, build the live ISO (`tools/build-iso.sh`) and boot it in any VM.
 
@@ -30,5 +30,5 @@ Cross-linking uses `zig` (`tools/vm/zig-cc.sh`).
 ## Known limits
 
 - Software rendering only; no GPU acceleration. US keyboard layout. Clock is UTC.
-- Only the built-in Demeter apps run here.
+- Only the built-in DemeterOS apps run here.
 - Needs `hvf`; on other hosts drop `-accel hvf -cpu host` for `-cpu cortex-a72` (slow).

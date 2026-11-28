@@ -1,4 +1,4 @@
 #!/bin/sh
-# Built-in Demeter app: demeter hosts it in-process. Open it from the demeter dock.
-echo "Welcome is a built-in Demeter app. Launch it from demeter." >&2
+# Built-in DemeterOS app: demeter hosts it in-process. Open it from the demeter dock.
+echo "Welcome is a built-in DemeterOS app. Launch it from demeter." >&2
 exit 1

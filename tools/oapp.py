@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""oapp: create, check and sign .app bundles for Demeter.
+"""oapp: create, check and sign .app bundles for DemeterOS.
 
   oapp.py new --builtin grove --name Grove --out apps/     # in-process demeter app
   oapp.py new --exe ./mytool --name MyTool --id org.me.mytool --out apps/   # external app
@@ -16,8 +16,8 @@ import subprocess
 import sys
 
 STUB = """#!/bin/sh
-# Built-in Demeter app: demeter hosts it in-process. Open it from the demeter dock.
-echo "{name} is a built-in Demeter app. Launch it from demeter." >&2
+# Built-in DemeterOS app: demeter hosts it in-process. Open it from the demeter dock.
+echo "{name} is a built-in DemeterOS app. Launch it from demeter." >&2
 exit 1
 """
 REQUIRED = ["CFBundleName", "CFBundleIdentifier", "CFBundleExecutable", "CFBundlePackageType"]

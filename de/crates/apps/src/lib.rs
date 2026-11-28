@@ -1,4 +1,4 @@
-//! Demeter's built-in apps. Each is a `seed::App`; `create` maps a bundle's
+//! DemeterOS's built-in apps. Each is a `seed::App`; `create` maps a bundle's
 //! `DemeterBuiltin` id to an instance.
 use seed::App;
 use std::path::Path;

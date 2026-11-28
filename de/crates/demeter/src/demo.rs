@@ -25,7 +25,7 @@ fn make_home(dir: &Path) -> io::Result<()> {
     for d in ["Documents/Reports", "Pictures", "Projects/demeter", "Music"] {
         fs::create_dir_all(dir.join(d))?;
     }
-    fs::write(dir.join("README.txt"), "Welcome to Demeter.\n")?;
+    fs::write(dir.join("README.txt"), "Welcome to DemeterOS.\n")?;
     fs::write(dir.join("Documents/plan.md"), "# Plan\n")?;
     fs::write(dir.join("notes.md"), "- ship it\n")?;
     Ok(())
@@ -54,7 +54,7 @@ pub fn run(apps_dir: &Path, out: &Path) -> io::Result<Vec<PathBuf>> {
     click(&mut s, ox + 60, oy + 34 + 28 * 1 + 4); // select Documents
     click(&mut s, ox + 60, oy + 34 + 28 * 1 + 4); // enter it
     s.open_at("sprout", 552, 52).unwrap();
-    type_str(&mut s, "Welcome to Demeter!\ndemeter, Grove, Sprout, Stem,\nPetal, Tasks, Calc and Clock.");
+    type_str(&mut s, "Welcome to DemeterOS!\ndemeter, Grove, Sprout, Stem,\nPetal, Tasks, Calc and Clock.");
     s.open_at("calc", 1048, 52).unwrap();
     type_str(&mut s, "12*3+4=");
     s.open_at("clock", 1328, 52).unwrap();
@@ -64,7 +64,7 @@ pub fn run(apps_dir: &Path, out: &Path) -> io::Result<Vec<PathBuf>> {
     // Frame 3: terminal, tasks, paint.
     s.close_all();
     s.open_at("stem", 16, 52).unwrap();
-    type_str(&mut s, "echo Hello from Demeter\nls\ncd Documents\nls\n");
+    type_str(&mut s, "echo Hello from DemeterOS\nls\ncd Documents\nls\n");
     let t = s.open_at("tasks", 632, 52).unwrap();
     type_str(&mut s, "Write the installer\nBoot on a spare Mac\nPort demeter to the framebuffer\n");
     let tasks_win = s.content_origin(t).unwrap();

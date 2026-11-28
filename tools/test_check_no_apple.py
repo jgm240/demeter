@@ -25,7 +25,7 @@ class CheckTests(unittest.TestCase):
     def test_clean_tree_passes(self):
         with tempfile.TemporaryDirectory() as d:
             write(d, "a.rs", "fn main() {}\n")
-            write(d, "doc.md", "App Grid, Demeter Shell, Grove\n")
+            write(d, "doc.md", "App Grid, DemeterOS Shell, Grove\n")
             write(d, "elf", b"\x7fELF" + bytes(20))
             self.assertEqual(chk.scan(d), [])
 

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::exit;
 
 const USAGE: &str = "\
-demeter - Demeter desktop environment (headless prototype)
+demeter - DemeterOS desktop environment (headless prototype)
 
 USAGE:
   demeter --demo <out-dir> [--apps <bundle-dir>]   render a scripted session to PNG frames

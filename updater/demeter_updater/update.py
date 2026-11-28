@@ -210,7 +210,7 @@ def install(archive, dest, found, sha256, force=False):
     try:
         safe_extract(archive, tree)
         if not looks_like_demeter(tree):
-            raise UpdaterError("the download does not look like Demeter (LICENSE, NOTICE.md, README.md missing)")
+            raise UpdaterError("the download does not look like DemeterOS (LICENSE, NOTICE.md, README.md missing)")
         with open(os.path.join(tree, MARKER), "w") as f:
             json.dump({"repo": found["repo"], "channel": found["channel"], "id": found["id"], "label": found["label"],
                        "sha256": sha256, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f, indent=1)

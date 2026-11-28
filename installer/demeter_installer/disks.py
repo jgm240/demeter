@@ -1,4 +1,4 @@
-"""Finding the disks Demeter could be installed on (Linux: `lsblk`)."""
+"""Finding the disks DemeterOS could be installed on (Linux: `lsblk`)."""
 import json
 from collections import namedtuple
 

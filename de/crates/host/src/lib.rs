@@ -23,7 +23,7 @@ unsafe fn host<'a>(p: *mut DemeterHost) -> Option<&'a mut DemeterHost> {
     p.as_mut()
 }
 
-/// Create a desktop. `apps_dir` holds Demeter `.app` bundles; `pins` is a newline-separated
+/// Create a desktop. `apps_dir` holds DemeterOS `.app` bundles; `pins` is a newline-separated
 /// list of external `.app` paths to add to the dock (missing ones are skipped).
 #[no_mangle]
 pub unsafe extern "C" fn demeter_create(w: u32, h: u32, apps_dir: *const c_char, home: *const c_char, pins: *const c_char) -> *mut DemeterHost {
@@ -289,7 +289,7 @@ pub unsafe extern "C" fn demeter_bundle_count(h: *mut DemeterHost) -> i32 {
 }
 
 /// Copy dock item `index`'s path (NUL-terminated) into `path`; sets `*external` to 1 for
-/// non-Demeter bundles. Returns 0, or -1 (bad index, or `cap` too small).
+/// non-DemeterOS bundles. Returns 0, or -1 (bad index, or `cap` too small).
 #[no_mangle]
 pub unsafe extern "C" fn demeter_bundle_info(h: *mut DemeterHost, index: i32, path: *mut c_char, cap: usize, external: *mut i32) -> i32 {
     let Some(o) = host(h) else { return -1 };
@@ -352,7 +352,7 @@ mod tests {
             let h = create(&format!("{}\n/definitely/missing.app\n\n", ext.display()));
             assert!(!h.is_null());
             let n = demeter_apps::BUILTINS.len() as i32;
-            assert_eq!(demeter_bundle_count(h), n + 1); // every Demeter app + 1 valid pin
+            assert_eq!(demeter_bundle_count(h), n + 1); // every DemeterOS app + 1 valid pin
             let (mut buf, mut external) = ([0 as c_char; 512], -1i32);
             assert_eq!(demeter_bundle_info(h, 0, buf.as_mut_ptr(), buf.len(), &mut external), 0);
             assert_eq!(external, 0);

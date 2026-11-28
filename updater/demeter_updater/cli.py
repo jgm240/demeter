@@ -14,7 +14,7 @@ EXIT_UPDATE_AVAILABLE = 10
 
 def build_parser():
     ap = argparse.ArgumentParser(prog="demeter_updater",
-                                 description="Update Demeter from its private GitHub repository.")
+                                 description="Update DemeterOS from its private GitHub repository.")
     ap.add_argument("--version", action="version", version=__version__)
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=os.environ.get("DEMETER_REPO", DEFAULT_REPO), help="owner/name")

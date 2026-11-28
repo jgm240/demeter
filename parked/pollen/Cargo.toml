@@ -2,7 +2,7 @@
 name = "pollen"
 version = "0.1.0"
 edition = "2021"
-description = "Pollen: Demeter's single-file, sandboxed app language (.pollen)"
+description = "Pollen: DemeterOS's single-file, sandboxed app language (.pollen)"
 
 [dependencies]
 seed = { path = "../seed" }

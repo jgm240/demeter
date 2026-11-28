@@ -1,4 +1,4 @@
-//! Installer: a step-by-step front end for the Demeter installer (`installer/` in the repo).
+//! Installer: a step-by-step front end for the DemeterOS installer (`installer/` in the repo).
 //! It picks a disk and account details, asks you to confirm by typing the disk name, then runs
 //! the installer and shows its output. It only changes a disk when it is running from the live
 //! system (`/run/live/medium` exists); anywhere else it shows what it would do.
@@ -264,7 +264,7 @@ impl Installer {
                     self.progress = 1.0;
                     self.step = Step::Finished;
                     match r {
-                        Ok(()) => self.req = Some(Request::Notify("Installer".into(), if self.live { "Demeter is installed. Restart to use it".into() } else { "Practice run finished".into() })),
+                        Ok(()) => self.req = Some(Request::Notify("Installer".into(), if self.live { "DemeterOS is installed. Restart to use it".into() } else { "Practice run finished".into() })),
                         Err(e) => self.error = Some(e),
                     }
                 }
@@ -292,7 +292,7 @@ const FIELDS: [(Field, &str, bool); 4] = [(Field::User, "User name", false), (Fi
 
 impl App for Installer {
     fn title(&self) -> String {
-        "Install Demeter".into()
+        "Install DemeterOS".into()
     }
     fn size(&self) -> (u32, u32) {
         (620, 500)
@@ -307,17 +307,17 @@ impl App for Installer {
     fn draw(&mut self, c: &mut Canvas) {
         c.fill(theme::bg());
         let steps = ["Welcome", "Disk", "Account", "Confirm", "Install", "Done"];
-        kit::header(c, "Install Demeter", steps[self.step as usize]);
+        kit::header(c, "Install DemeterOS", steps[self.step as usize]);
         let body = Rect::new(10, HEAD + 4, c.w as i32 - 20, c.h as i32 - HEAD - 70);
         ui::card(c, body);
         let (x, mut y) = (body.x + 20, body.y + 18);
         match self.step {
             Step::Intro => {
                 c.blit(&seed::icons::logo(72), x, y);
-                c.text(x + 92, y + 10, "Welcome to Demeter", 3, theme::text());
+                c.text(x + 92, y + 10, "Welcome to DemeterOS", 3, theme::text());
                 c.text(x + 92, y + 44, "A friendly desktop, based on Debian", 2, theme::text_dim());
                 y += 100;
-                for l in ["This installer will:", "  1. erase the disk you choose", "  2. install Debian and Demeter on it", "  3. create your user account"] {
+                for l in ["This installer will:", "  1. erase the disk you choose", "  2. install Debian and DemeterOS on it", "  3. create your user account"] {
                     c.text(x, y, l, 2, theme::text());
                     y += 24;
                 }
@@ -326,7 +326,7 @@ impl App for Installer {
                 c.text(x, y, txt, 2, col);
             }
             Step::Disk => {
-                c.text(x, y, "Where should Demeter go? (the disk is erased)", 2, theme::text());
+                c.text(x, y, "Where should DemeterOS go? (the disk is erased)", 2, theme::text());
                 for (i, d) in self.disks.iter().take(8).enumerate() {
                     let r = Rect::new(x - 6, y + 30 + i as i32 * ROW, body.w - 28, ROW - 2);
                     let label = format!("{}  {}", d.path, kit::truncate(&d.model, 18));

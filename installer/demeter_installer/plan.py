@@ -1,7 +1,7 @@
-"""The install plan: an ordered list of steps that turns an empty disk into a Demeter system.
+"""The install plan: an ordered list of steps that turns an empty disk into a DemeterOS system.
 
-Demeter is based on Debian: the base system is created with `debootstrap` from Debian's
-mirrors, then the Demeter packages (`demeter-desktop`) are installed on top.
+DemeterOS is based on Debian: the base system is created with `debootstrap` from Debian's
+mirrors, then the DemeterOS packages (`demeter-desktop`) are installed on top.
 """
 import glob
 import os
@@ -57,7 +57,7 @@ def validate(o, require_password=True):
         raise PlanError("%s is in use (mounted: %s). Refusing to erase a disk the running system is using."
                         % (d.path, ", ".join(d.mounts) or "?"))
     if d.size < MIN_DISK:
-        raise PlanError("%s is %.1f GiB; Demeter needs at least %d GiB" % (d.path, d.size / GIB, MIN_DISK // GIB))
+        raise PlanError("%s is %.1f GiB; DemeterOS needs at least %d GiB" % (d.path, d.size / GIB, MIN_DISK // GIB))
     if o.filesystem not in FILESYSTEMS:
         raise PlanError("filesystem must be one of: %s" % ", ".join(FILESYSTEMS))
     if not HOST_RE.match(o.hostname):
@@ -87,13 +87,13 @@ class Step:
 
 
 def os_release(o):
-    return ('PRETTY_NAME="Demeter 0.1 (based on Debian)"\nNAME="Demeter"\nVERSION_ID="0.1"\nVERSION="0.1"\n'
-            'ID=demeter\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/demeter"\n'
+    return ('PRETTY_NAME="DemeterOS 0.1 (based on Debian)"\nNAME="DemeterOS"\nVERSION_ID="0.1"\nVERSION="0.1"\n'
+            'ID=demeteros\nID_LIKE=debian\nHOME_URL="https://github.com/jgm240/demeter"\n'
             'VERSION_CODENAME=%s\nDEBIAN_CODENAME=%s\n' % (o.suite, o.suite))
 
 
 def fstab(root_uuid, esp_uuid, fs, swap_uuid=None):
-    lines = ["# /etc/fstab: written by the Demeter installer",
+    lines = ["# /etc/fstab: written by the DemeterOS installer",
              "UUID=%s / %s %s 0 1" % (root_uuid, fs, "defaults,noatime" if fs == "ext4" else "defaults,noatime,compress=zstd"),
              "UUID=%s /boot/efi vfat umask=0077 0 2" % esp_uuid]
     if swap_uuid:
@@ -124,7 +124,7 @@ def build_plan(o, require_password=True):
         S("Create a GPT with an EFI System Partition and a root partition",
           ["sgdisk", "--zap-all", "-n", "1:0:+512M", "-t", "1:EF00", "-c", "1:EFI"]
           + (["-n", "3:-%dG:0" % o.swap_gib, "-t", "3:8200", "-c", "3:swap"] if swap else [])
-          + ["-n", "2:0:0", "-t", "2:8300", "-c", "2:Demeter", d], destructive=True),
+          + ["-n", "2:0:0", "-t", "2:8300", "-c", "2:DemeterOS", d], destructive=True),
         S("Tell the kernel about the new partitions", ["partprobe", d]),
         S("Wait for the device nodes", ["udevadm", "settle"]),
         S("Format the EFI partition", ["mkfs.vfat", "-F", "32", "-n", "EFI", esp], destructive=True),
@@ -162,16 +162,16 @@ def build_plan(o, require_password=True):
     ]
     if payload:
         steps += [
-            S("Copy the Demeter packages into the new system", ["sh", "-c", "mkdir -p '%s/tmp/demeter-debs' && cp '%s'/demeter-*.deb '%s/tmp/demeter-debs/'" % (t, payload, t)]),
-            S("Install Demeter (desktop, shell and apps)",
+            S("Copy the DemeterOS packages into the new system", ["sh", "-c", "mkdir -p '%s/tmp/demeter-debs' && cp '%s'/demeter-*.deb '%s/tmp/demeter-debs/'" % (t, payload, t)]),
+            S("Install DemeterOS (desktop, shell and apps)",
               ch("sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/demeter-debs/demeter-*.deb")),
             S("Remove the copied packages", ["rm", "-rf", t + "/tmp/demeter-debs"]),
         ]
     steps += [
-        S("Mark this as Demeter (keeping Debian's own file aside)", ch("dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release")),
+        S("Mark this as DemeterOS (keeping Debian's own file aside)", ch("dpkg-divert", "--local", "--rename", "--divert", "/usr/lib/os-release.debian", "--add", "/usr/lib/os-release")),
         S("Write /usr/lib/os-release", write=lambda run: (t + "/usr/lib/os-release", os_release(o))),
-        S("Name the boot loader entry Demeter", write=lambda run: (t + "/etc/default/grub.d/demeter.cfg", 'GRUB_DISTRIBUTOR="Demeter"\n')),
-        S("Install GRUB", ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--bootloader-id=Demeter", "--recheck")),
+        S("Name the boot loader entry DemeterOS", write=lambda run: (t + "/etc/default/grub.d/demeter.cfg", 'GRUB_DISTRIBUTOR="DemeterOS"\n')),
+        S("Install GRUB", ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--bootloader-id=DemeterOS", "--recheck")),
         S("Also install the fallback EFI path (needed by some firmware and virtual machines)",
           ch("grub-install", "--target=" + efi_target, "--efi-directory=/boot/efi", "--removable", "--recheck")),
         S("Generate the GRUB menu", ch("update-grub")),
@@ -182,7 +182,7 @@ def build_plan(o, require_password=True):
         S("Start the network manager at boot", ch("systemctl", "enable", "NetworkManager")),
     ]
     if not o.base_only:
-        steps.append(S("Start the Demeter desktop at boot, signed in as %s" % o.username, ch("systemctl", "enable", "demeter-session@%s.service" % o.username)))
+        steps.append(S("Start the DemeterOS desktop at boot, signed in as %s" % o.username, ch("systemctl", "enable", "demeter-session@%s.service" % o.username)))
     steps += [
         S("Rebuild the initial RAM disk", ch("update-initramfs", "-u", "-k", "all")),
         S("Clean the package cache", ch("apt-get", "clean")),

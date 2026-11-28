@@ -6,7 +6,7 @@ set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 vm="$root/build/vm"
 [ -f "$vm/Image" ] && [ -f "$vm/initramfs.cpio.gz" ] || { echo "run tools/vm/build.sh first" >&2; exit 1; }
-exec qemu-system-aarch64 -name "Demeter (demeter preview)" \
+exec qemu-system-aarch64 -name "DemeterOS (demeter preview)" \
   -M virt -accel hvf -cpu host -smp 4 -m "${DEMETER_VM_MEM:-1024}" \
   -kernel "$vm/Image" -initrd "$vm/initramfs.cpio.gz" \
   -append "console=ttyAMA0 rdinit=/init loglevel=4" \

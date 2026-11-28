@@ -1,5 +1,5 @@
 #!/bin/sh
-# Render Demeter's icons, build .icns files, and install them into apps/*.app.
+# Render DemeterOS's icons, build .icns files, and install them into apps/*.app.
 # Needs: cargo, iconutil (macOS), python3. Safe to re-run.
 set -eu
 # Terminals often lack the Rust/Homebrew directories on PATH; add the usual places.

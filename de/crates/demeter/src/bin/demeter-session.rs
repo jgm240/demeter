@@ -1,4 +1,4 @@
-//! demeter-session: runs Demeter Shell on a real Debian system. It draws to the Linux
+//! demeter-session: runs DemeterOS Shell on a real Debian system. It draws to the Linux
 //! framebuffer (/dev/fb0) and reads /dev/input/event*, as the user who owns the session
 //! (started by `demeter-session@<user>.service`).
 //!
